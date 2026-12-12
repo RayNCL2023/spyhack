@@ -18,7 +18,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "LANTERN",
         discipline: "FACT-CHECKER",
         method: "Tests the core claim against reliable sources on the open web",
-        portrait: "/agents/lantern.jpg",
+        portrait: "/agents/lantern.png",
         weight: 1.2,
     },
     {
@@ -26,7 +26,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "ECHO",
         discipline: "PROPAGANDA ANALYST",
         method: "Wording only: manipulation techniques, emotional hooks, fallacies",
-        portrait: "/agents/echo.jpg",
+        portrait: "/agents/echo.png",
         weight: 0.9,
     },
     {
@@ -34,7 +34,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "TRACER",
         discipline: "PROVENANCE",
         method: "Who said it first, who is speaking, signs of doctoring or AI voice",
-        portrait: "/agents/tracer.jpg",
+        portrait: "/agents/tracer.png",
         weight: 1,
     },
     {
@@ -42,7 +42,7 @@ export const AGENTS: AgentMeta[] = [
         codename: "RED CELL",
         discipline: "DEVIL'S ADVOCATE",
         method: "Reads the bureau's verdicts and argues the other side",
-        portrait: "/agents/redcell.jpg",
+        portrait: "/agents/redcell.png",
         final: true,
         weight: 0.6,
     },

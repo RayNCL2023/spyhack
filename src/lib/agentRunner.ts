@@ -38,7 +38,8 @@ Rules:
 - "assessment": FORGERY means the claim is ${PROJECT.hostile}; AUTHENTIC means it is true and genuine; INCONCLUSIVE means the record cannot settle it.
 - "yardstick" is the probability that the claim is ${PROJECT.hostile}, using exactly one of the UK intelligence probability terms: ${TERMS}.
 - "confidence" is how much you trust your own evidence base, separate from the probability.
-- "evidence" holds 2 to 5 short points, strongest first.`;
+- "evidence" holds 2 to 5 short points, strongest first.
+- "spoken" is said aloud by you, in character as an American Cold War intelligence officer: laconic, plain words, dry wit allowed. No jargon, no brackets, no stage directions.`;
 }
 
 /** Holds back a trailing partial "<verdict" so it never flashes on screen. */

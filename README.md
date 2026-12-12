@@ -23,7 +23,7 @@ bun run dev
 
 Open http://localhost:3000 and try the training claims, or upload a voice note (.mp3, .m4a, .ogg, .wav).
 
-Optional: add portraits to `public/agents/` (`lantern.jpg`, `echo.jpg`, `tracer.jpg`, `redcell.jpg`). They are dithered into amber dossier photos automatically.
+Agent portraits live in `public/agents/` (`lantern.png`, `echo.png`, `tracer.png`, `redcell.png`), drawn as noir surveillance photos and dithered into amber dossier photos on screen. Replace any of them with a real photo of the same name.
 
 ## Stack
 

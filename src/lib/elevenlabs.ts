@@ -4,42 +4,49 @@ const API = "https://api.elevenlabs.io/v1";
 
 export type Speaker = AgentId | "handler";
 
-/** Premade ElevenLabs voices. Override any of them with ELEVENLABS_VOICE_<NAME>. */
-const DEFAULT_VOICES: Record<Speaker, string> = {
-    lantern: "onwK4e9ZLuTAKqWW03F9", // Daniel: clipped British broadcaster
-    echo: "Xb7hH8MSUJpSbSDYk0k2", // Alice: crisp British
-    tracer: "JBFqnCBsd6RMkjVDRZzb", // George: warm, older British
-    redcell: "N2lVS1w4EtoT3dr4eOWO", // Callum: gravelly
-    handler: "pNInz6obpgDQGcFmaJgB", // Adam: deep narrator
+/**
+ * The cast: American Cold War voices from the ElevenLabs voice library, each with a delivery cue
+ * that eleven_v3 performs rather than reads. Override any voice with ELEVENLABS_VOICE_<NAME>.
+ */
+const CAST: Record<string, { voice: string; tone: string }> = {
+    redcell: { voice: "c8zEhpI2eh8cxYXcpC8r", tone: "low, menacing, unhurried" }, // Tino: noir narrator
+    handler: { voice: "QMJTqaMXmGnG8TCm8WQG", tone: "crisp vintage radio announcer" }, // Clyde
+    kestrel: { voice: "ToW5f6Q4JNOYHENdBd0v", tone: "quiet, clipped, matter-of-fact" }, // Grant
+    magpie: { voice: "V1sMnmZsNBJuEOA7aVqB", tone: "smoky, knowing, a little wry" }, // Rosie
+    curator: { voice: "qAZH0aMXY8tw1QufPN0D", tone: "weary, gravelly, deliberate" }, // Flint
+    lantern: { voice: "MftN0gvsFPPOYnV3DU0Y", tone: "poised, precise" }, // Celeste
+    echo: { voice: "7bkVPISi1Px9rahRsmjF", tone: "dry, faintly amused" }, // Retro Radio Man
+    tracer: { voice: "ToW5f6Q4JNOYHENdBd0v", tone: "quiet, clipped, matter-of-fact" }, // Grant
+    harvest: { voice: "ToW5f6Q4JNOYHENdBd0v", tone: "quiet, clipped, matter-of-fact" }, // Grant
+    ledger: { voice: "qAZH0aMXY8tw1QufPN0D", tone: "weary, gravelly, deliberate" }, // Flint
+    herald: { voice: "p0Gik0TBCfzjohLCb7Mr", tone: "1950s newsreel announcer" }, // Andrew
 };
+
+const MODEL = process.env.ELEVENLABS_TTS_MODEL ?? "eleven_v3";
 
 export function hasElevenLabs() {
     return Boolean(process.env.ELEVENLABS_API_KEY);
 }
 
-function voiceFor(speaker: Speaker) {
-    return (
-        process.env[`ELEVENLABS_VOICE_${speaker.toUpperCase()}`] ??
-        DEFAULT_VOICES[speaker]
-    );
-}
-
 export async function synthesise(speaker: Speaker, text: string) {
-    const res = await fetch(
-        `${API}/text-to-speech/${voiceFor(speaker)}?output_format=mp3_44100_128`,
-        {
-            method: "POST",
-            headers: {
-                "xi-api-key": process.env.ELEVENLABS_API_KEY!,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                text,
-                model_id: process.env.ELEVENLABS_TTS_MODEL ?? "eleven_flash_v2_5",
-                voice_settings: { stability: 0.55, similarity_boost: 0.75 },
-            }),
+    const cast = CAST[speaker] ?? CAST.handler;
+    const voice = process.env[`ELEVENLABS_VOICE_${speaker.toUpperCase()}`] ?? cast.voice;
+    // Only v3 performs [bracketed] cues; older models would read them out.
+    const line = MODEL === "eleven_v3" && !text.trimStart().startsWith("[") ? `[${cast.tone}] ${text}` : text;
+
+    const res = await fetch(`${API}/text-to-speech/${voice}?output_format=mp3_44100_128`, {
+        method: "POST",
+        headers: {
+            "xi-api-key": process.env.ELEVENLABS_API_KEY!,
+            "Content-Type": "application/json",
         },
-    );
+        body: JSON.stringify({
+            text: line,
+            model_id: MODEL,
+            // v3 accepts 0 (creative), 0.5 (natural) or 1 (robust) for stability.
+            voice_settings: { stability: MODEL === "eleven_v3" ? 0.5 : 0.4, similarity_boost: 0.8 },
+        }),
+    });
 
     if (!res.ok || !res.body) {
         throw new Error(`ElevenLabs TTS ${res.status}: ${await res.text()}`);
