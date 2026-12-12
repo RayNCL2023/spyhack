@@ -1,0 +1,26 @@
+.dossier {
+    max-width: 52rem;
+
+    @media print {
+        max-width: none;
+        color: #000;
+        text-shadow: none;
+
+        * {
+            color: #000 !important;
+            text-shadow: none !important;
+            border-color: #000 !important;
+        }
+    }
+}
+
+.marking {
+    font-family: var(--font-special-elite), serif;
+    letter-spacing: 0.25em;
+    text-align: center;
+    color: var(--color-ink);
+
+    @media print {
+        color: #000 !important;
+    }
+}
