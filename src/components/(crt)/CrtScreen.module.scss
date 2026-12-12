@@ -1,61 +1,148 @@
 // Plain SCSS on purpose: no Tailwind import needed for the glass effects.
+// Every tint derives from the theme's phosphor colour, so all three projects share this file.
+
+$tint: var(--color-phosphor);
 
 .bezel {
-    position: relative;
-    min-height: 100dvh;
+    height: 100dvh;
     padding: var(--spacing-page);
-    background:
-        radial-gradient(120% 90% at 50% 0%, #111a13 0%, #0c0d0c 55%, #050505 100%);
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, $tint 7%, #141514) 0%, #0c0d0c 55%, #050505 100%);
 }
 
 .glass {
     position: relative;
     isolation: isolate;
-    min-height: calc(100dvh - 2 * var(--spacing-page));
+    height: 100%;
     overflow: hidden;
-    border-radius: 1.75rem / 1.4rem;
-    background: radial-gradient(ellipse at 50% 45%, #050d07 0%, #030403 70%, #000 100%);
+    border-radius: 3.5rem / 2.75rem;
+    background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, $tint 5%, #050505) 0%, #030403 70%, #000 100%);
     box-shadow:
-        inset 0 0 0 1px #213326,
-        inset 0 0 4rem rgb(0 0 0 / 0.9),
-        inset 0 0 0.6rem rgb(157 242 180 / 0.06),
-        0 0 0 0.6rem #0b120d,
+        inset 0 0 0 1px color-mix(in srgb, $tint 14%, #1a1a1a),
+        0 0 0 0.6rem color-mix(in srgb, $tint 4%, #101110),
+        0 0 0 0.7rem #050505,
         0 1.5rem 3rem rgb(0 0 0 / 0.8);
     animation: power-on 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
     @media (width < 800px) {
-        border-radius: 0.75rem;
-    }
-
-    // Scanlines and the slow roll bar
-    &::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 40;
-        pointer-events: none;
-        background:
-            linear-gradient(to bottom, transparent 0%, rgb(157 242 180 / 0.035) 50%, transparent 100%) 0 -30% / 100% 30% no-repeat,
-            repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0, rgb(0 0 0 / 0.32) 1px, transparent 1px, transparent 3px);
-        animation: roll 9s linear infinite;
-    }
-
-    // Curvature vignette
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 41;
-        pointer-events: none;
-        background: radial-gradient(ellipse at center, transparent 58%, rgb(0 0 0 / 0.55) 100%);
+        border-radius: 1.25rem;
     }
 }
 
-.content {
-    position: relative;
-    z-index: 1;
-    min-height: inherit;
+// The picture: everything the tube draws. Overlays positioned inside it stay on screen while it scrolls.
+.picture {
+    position: absolute;
+    inset: 0;
     animation: flicker 6s steps(1) infinite;
+}
+
+.rolling {
+    animation:
+        vertical-roll 900ms cubic-bezier(0.3, 0.7, 0.4, 1) both,
+        flicker 6s steps(1) infinite;
+}
+
+.scroller {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.content {
+    min-height: 100%;
+}
+
+.scanlines,
+.hum,
+.sync,
+.frame,
+.glare {
+    position: absolute;
+    pointer-events: none;
+}
+
+.scanlines {
+    inset: 0;
+    z-index: 40;
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0, rgb(0 0 0 / 0.3) 1px, transparent 1px, transparent 3px);
+}
+
+// 50/60 Hz hum: a soft band drifting slowly up the picture
+.hum {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40%;
+    z-index: 41;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgb(0 0 0 / 0.12) 35%,
+        color-mix(in srgb, $tint 6%, transparent) 50%,
+        rgb(0 0 0 / 0.12) 65%,
+        transparent 100%
+    );
+    animation: hum 11s linear infinite;
+}
+
+// The black sync bar that sweeps through when the vertical hold slips
+.sync {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 14%;
+    z-index: 42;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        #000 25%,
+        #000 70%,
+        color-mix(in srgb, $tint 45%, transparent) 73%,
+        transparent 100%
+    );
+    animation: sync 900ms linear both;
+}
+
+// Bulging edges of the tube face, softened so the picture falls off into the bezel
+.frame {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 43;
+    fill: #000;
+}
+
+// Convex glass: a highlight up and to the left, a faint reflection, darker curved corners
+.glare {
+    inset: 0;
+    z-index: 44;
+    background:
+        radial-gradient(55% 40% at 22% 10%, rgb(255 255 255 / 0.065), transparent 70%),
+        linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.02) 38%, transparent 46%),
+        radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.5) 100%);
+}
+
+@media print {
+    .bezel,
+    .glass,
+    .picture,
+    .scroller {
+        position: static;
+        height: auto;
+        overflow: visible;
+        padding: 0;
+        animation: none;
+        background: none;
+        box-shadow: none;
+        border-radius: 0;
+    }
+
+    .scanlines,
+    .hum,
+    .sync,
+    .frame,
+    .glare {
+        display: none;
+    }
 }
 
 @keyframes power-on {
@@ -77,12 +164,48 @@
     }
 }
 
-@keyframes roll {
+@keyframes hum {
     from {
-        background-position: 0 -30%, 0 0;
+        transform: translateY(250%);
     }
     to {
-        background-position: 0 130%, 0 0;
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes sync {
+    from {
+        transform: translateY(720%);
+    }
+    to {
+        transform: translateY(-100%);
+    }
+}
+
+@keyframes vertical-roll {
+    0% {
+        transform: none;
+    }
+    12% {
+        transform: translateY(-2%) skewX(0.4deg);
+    }
+    30% {
+        transform: translateY(-9%);
+        filter: brightness(1.3);
+    }
+    31% {
+        transform: translateY(7%);
+        filter: brightness(0.8);
+    }
+    55% {
+        transform: translateY(-1.5%);
+        filter: none;
+    }
+    70% {
+        transform: translateY(0.6%);
+    }
+    100% {
+        transform: none;
     }
 }
 

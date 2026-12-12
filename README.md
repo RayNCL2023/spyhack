@@ -20,7 +20,7 @@ bun run dev
 
 Open http://localhost:3000 and pick an example requirement. The Able Archer 83 one is the Cold War showpiece.
 
-Optional: add portraits to `public/agents/` (`harvest.jpg`, `ledger.jpg`, `redcell.jpg`, `herald.jpg`). They are dithered into green-phosphor dossier photos automatically.
+Agent portraits live in `public/agents/` (`harvest.png`, `ledger.png`, `redcell.png`, `herald.png`), drawn as noir surveillance photos and dithered into green-phosphor dossier photos on screen. Replace any of them with a real photo of the same name.
 
 ## Stack
 

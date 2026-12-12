@@ -140,7 +140,7 @@ export const BriefingSchema = z.object({
     basis: z.string().describe("What the judgements rest on, citing source ids"),
     gaps: z.array(z.string()),
     nextSteps: z.array(z.string()).describe("Further collection that would change the picture"),
-    spoken: z.string().describe("A 60-90 word spoken version of the briefing for the handler to read aloud"),
+    spoken: z.string().describe("A 60-90 word spoken version of the briefing, read aloud by HERALD in the cadence of a 1950s American newsreel announcer. Plain words, no brackets or stage directions."),
 });
 export type Briefing = z.infer<typeof BriefingSchema>;
 

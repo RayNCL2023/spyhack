@@ -3,10 +3,10 @@ import type { AgentId } from "./types";
 export type Officer = { id: AgentId; codename: string; role: string; portrait: string };
 
 export const OFFICERS: Record<AgentId, Officer> = {
-    harvest: { id: "harvest", codename: "HARVEST", role: "Collection officer: searches open sources and grades them", portrait: "/agents/harvest.jpg" },
-    ledger: { id: "ledger", codename: "LEDGER", role: "Analyst: weighs competing hypotheses against the evidence", portrait: "/agents/ledger.jpg" },
-    redcell: { id: "redcell", codename: "RED CELL", role: "Red team: tries to break the analyst's conclusion", portrait: "/agents/redcell.jpg" },
-    herald: { id: "herald", codename: "HERALD", role: "Briefer: writes and reads the briefing", portrait: "/agents/herald.jpg" },
+    harvest: { id: "harvest", codename: "HARVEST", role: "Collection officer: searches open sources and grades them", portrait: "/agents/harvest.png" },
+    ledger: { id: "ledger", codename: "LEDGER", role: "Analyst: weighs competing hypotheses against the evidence", portrait: "/agents/ledger.png" },
+    redcell: { id: "redcell", codename: "RED CELL", role: "Red team: tries to break the analyst's conclusion", portrait: "/agents/redcell.png" },
+    herald: { id: "herald", codename: "HERALD", role: "Briefer: writes and reads the briefing", portrait: "/agents/herald.png" },
 };
 
 /** The intelligence cycle, in order. */

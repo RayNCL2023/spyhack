@@ -14,7 +14,7 @@ const W = 96;
 const H = 120;
 const ON = [157, 242, 180];
 
-/** Draws any photo as a 1-bit, ordered-dither phosphor image. Falls back to a static "no photograph" frame. */
+/** Draws a portrait as a 1-bit, ordered-dither phosphor image that loads in line by line. Falls back to static. */
 export default function ({
     src,
     codename,
@@ -42,14 +42,19 @@ export default function ({
         const render = () => {
             const out = ctx.createImageData(W, H);
             frame++;
+            // The photo arrives line by line behind a bright scan line, like an old terminal on a slow link
+            const reveal = base ? Math.min(H, frame * 2) : H;
             for (let y = 0; y < H; y++) {
+                if (y > reveal) {
+                    break;
+                }
                 // A faint rolling band of extra brightness while the agent works
                 const band = active ? Math.max(0, 1 - Math.abs(((frame * 1.5) % (H + 40)) - 20 - y) / 14) * 0.25 : 0;
                 for (let x = 0; x < W; x++) {
                     const i = y * W + x;
                     const lum = base ? base[i] : Math.random() * 0.35;
                     const threshold = (BAYER[y % 4][x % 4] + 0.5) / 16;
-                    const on = lum + band > threshold;
+                    const on = y === reveal && reveal < H ? x % 3 !== 0 : lum + band > threshold;
                     const o = i * 4;
                     out.data[o] = on ? ON[0] : 0;
                     out.data[o + 1] = on ? ON[1] : 0;
@@ -58,7 +63,7 @@ export default function ({
                 }
             }
             ctx.putImageData(out, 0, 0);
-            if (active || !base) {
+            if (active || !base || reveal < H) {
                 raf = requestAnimationFrame(render);
             }
         };
@@ -81,6 +86,7 @@ export default function ({
                 base[i] = pixels[i * 4] / 255;
             }
             cancelAnimationFrame(raf);
+            frame = 0;
             render();
         };
         img.onerror = () => render();
