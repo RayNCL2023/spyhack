@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ButtonBase from "@/components/(buttons)/ButtonBase";
+import NcscBrief, { type Problem } from "@/components/(station)/NcscBrief";
 import ButtonPrimary from "@/components/(buttons)/ButtonPrimary";
 import CrtScreen from "@/components/(crt)/CrtScreen";
 import AchMatrix from "@/components/(station)/AchMatrix";
@@ -49,6 +50,13 @@ const STAGE_OFFICER: Record<CycleKey, AgentId> = {
 function reference() {
     return `RG-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 }
+
+const NCSC: Problem[] = [
+    { code: "AI1", question: "How can organisations re-design cyber defence workflows to maximise the benefits of agentic AI?", answer: "The whole intelligence cycle runs with an AI officer per stage: collection, grading, analysis of competing hypotheses, red-team review and briefing." },
+    { code: "AI7", question: "How can data-driven methods improve cyber security analysis, posture and resilience at national scale?", answer: "Sources are graded on the Admiralty scale and hypotheses are scored in code, so the judgement can be traced to its evidence." },
+    { code: "AI4", question: "How should autonomous or semi-autonomous cyber defence systems be evaluated and assured?", answer: "Every judgement carries a UK yardstick probability and a separate confidence, a red team challenges it, and a human approves release." },
+    { code: "Theme", question: "Human-AI teaming: where human judgement remains essential", answer: "The analyst sets the question, can exclude sources or add their own, and nothing is released until they approve it." },
+];
 
 export default function () {
     const [booted, setBooted] = useState(true);
@@ -333,6 +341,7 @@ export default function () {
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem]">
                     <span className="text-dim text-[.875rem] tabular-nums">Ref {ref}</span>
                     <RadioMic onCommand={onVoice} enabled={booted} />
+                    <NcscBrief challenge="Intelligence Evolved" problems={NCSC} />
                     <ButtonBase
                         onClick={() => {
                             setMuted(!muted);
