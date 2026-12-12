@@ -14,7 +14,7 @@ export type AgentSpec = {
     evidence: string;
 };
 
-const VerdictSchema = z.object({
+export const VerdictSchema = z.object({
     assessment: z.enum(["FORGERY", "AUTHENTIC", "INCONCLUSIVE"]),
     yardstick: z.enum(YARDSTICK.map((y) => y.term) as [string, ...string[]]),
     confidence: z.enum(["LOW", "MEDIUM", "HIGH"]),
@@ -60,7 +60,7 @@ function visiblePart(text: string) {
 const upper = (value: unknown) => String(value ?? "").trim().toUpperCase();
 
 /** Maps near-misses such as "Highly likely (80-90%)" or "PROBABLY" onto the exact yardstick term. */
-function nearestTerm(value: unknown) {
+export function nearestTerm(value: unknown) {
     const written = upper(value).replace(/[^A-Z ]/g, " ").replace(/\s+/g, " ").trim();
     if (YARDSTICK.some((y) => y.term === written)) {
         return written;
@@ -73,7 +73,7 @@ function nearestTerm(value: unknown) {
 }
 
 /** JSON.parse, then one retry with common slips repaired: a stray quote after a list, trailing commas. */
-function parseLoose(json: string): Record<string, unknown> {
+export function parseLoose(json: string): Record<string, unknown> {
     try {
         return JSON.parse(json) as Record<string, unknown>;
     } catch {

@@ -124,3 +124,22 @@ export function parseCommand<Agent extends string>(said: string, vocab: Vocabula
 
     return { do: "unknown" };
 }
+
+/**
+ * "Kestrel, why do you say authentic?" → the analyst being spoken to and the question.
+ * Only when the name opens the sentence and a real question follows, so "Kestrel's report" stays a command.
+ */
+export function addressee<Agent extends string>(said: string, agents: [RegExp, Agent][]): { agent: Agent; question: string } | null {
+    const text = said.trim();
+    // The name must open the sentence (after an optional "hey" or "okay"): "show me Kestrel's report" is a command.
+    const opening = norm(text).replace(/^(hey|ok|okay|right|so|listen) /, "");
+    const hit = agents.find(([re]) => new RegExp(`^(?:${re.source})`).test(opening));
+    if (!hit) {
+        return null;
+    }
+    const rest = text.replace(/^\s*(?:(?:hey|ok|okay|right|so|listen)[\s,]+)?\S+(?:\s+(?:cell|sell|cel))?[\s,.:;!?-]*/i, "").trim();
+    if (rest.split(/\s+/).length < 3 || /^'?s\b/i.test(rest)) {
+        return null;
+    }
+    return { agent: hit[1], question: text };
+}

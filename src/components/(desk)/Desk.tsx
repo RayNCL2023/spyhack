@@ -15,7 +15,8 @@ import RadioMic from "@/components/(desk)/RadioMic";
 import Stamp from "@/components/(desk)/Stamp";
 import { AGENTS } from "@/lib/agentsMeta";
 import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick, voiceAvailable, type Line } from "@/lib/audio";
-import { parseCommand, type Vocabulary } from "@/lib/commands";
+import { addressee, parseCommand, type Vocabulary } from "@/lib/commands";
+import type { CrossExamination, Exchange } from "@/lib/crossExamine";
 import { deskLeaning, deskScore } from "@/lib/desk";
 import { SAMPLES } from "@/lib/samples";
 import { streamAgent } from "@/lib/streamAgent";
@@ -88,6 +89,7 @@ export default function () {
     const [stamp, setStamp] = useState<{ decision: AnalystDecision; caseId: string } | null>(null);
     const [cases, setCases] = useState<CaseFile[]>([]);
     const [showCases, setShowCases] = useState(false);
+    const [exchanges, setExchanges] = useState<Partial<Record<AgentId, Exchange[]>>>({});
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => {
@@ -166,6 +168,7 @@ export default function () {
         abort.current = controller;
         stopVoices();
         setHeard(new Set());
+        setExchanges({});
 
         setAgents(() => {
             const next = idle();
@@ -284,8 +287,64 @@ export default function () {
         }
     };
 
+    // Cross-examination: the officer questions one analyst about its report before deciding.
+    const askAgent = async (id: AgentId, question: string) => {
+        if (!intercept) {
+            return;
+        }
+        const codename = AGENTS.find((a) => a.id === id)?.codename ?? id;
+        stopVoices();
+        patch(id, (s) => ({ log: `${s.log.trimEnd()}\n\n> OFFICER: "${question}"\n` }));
+        try {
+            const res = await fetch("/api/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    agent: id,
+                    question,
+                    intercept,
+                    verdicts,
+                    notes: agents[id].log,
+                    history: exchanges[id] ?? [],
+                }),
+            });
+            const data = (await res.json()) as CrossExamination & { error?: string };
+            if (!res.ok) {
+                throw new Error(data.error ?? `No answer (${res.status}).`);
+            }
+            setExchanges((prev) => ({ ...prev, [id]: [...(prev[id] ?? []), { question, reply: data.reply }] }));
+            patch(id, (s) => ({
+                log: `${s.log}> ${codename}: ${data.reply}\n${data.revised ? `> RE-FILED: ${data.revised.assessment}, ${data.revised.yardstick.toLowerCase()}, ${data.revised.confidence.toLowerCase()} confidence\n` : ""}`,
+                // The card shows the analyst's latest words; a revised report replaces the old one.
+                verdict: s.verdict ? { ...s.verdict, ...(data.revised ?? {}), spoken: data.reply } : s.verdict,
+            }));
+            if (data.revised) {
+                void sfx("filed", 0.4);
+            }
+            if (muted) {
+                setHeard((prev) => new Set(prev).add(id));
+            }
+            void speak(id, data.reply);
+        } catch (error) {
+            patch(id, (s) => ({ log: `${s.log}> LINE FAILURE: ${error instanceof Error ? error.message : "no answer"}\n` }));
+            void speak("handler", `No answer from ${codename}. Try again.`);
+        }
+    };
+
     // Push-to-talk: the analyst speaks to the desk.
     const onVoice = (said: string): string => {
+        const asked = addressee(said, VOCAB.agents);
+        if (asked) {
+            const codename = AGENTS.find((a) => a.id === asked.agent)?.codename ?? asked.agent;
+            if (!intercept) {
+                return "No claim on the desk to discuss.";
+            }
+            if (!agents[asked.agent].verdict) {
+                return `${codename} hasn't filed a report yet.`;
+            }
+            void askAgent(asked.agent, asked.question);
+            return `Line open to ${codename}. Stand by for the answer.`;
+        }
         const command = parseCommand(said, VOCAB);
         const working = ingesting || (Boolean(intercept) && !allDone);
         switch (command.do) {
@@ -347,7 +406,7 @@ export default function () {
                 return command.on ? "Sound on." : "Sound off.";
             default:
                 void speak("handler", "Say again, over.");
-                return "Try “load the weather one”, “Lantern's report”, “false”, “new claim”, or “check this claim: …”";
+                return "Try “Lantern, why do you say false?”, “load the weather one”, “Lantern's report”, “false”, “new claim”, or “check this claim: …”";
         }
     };
 
