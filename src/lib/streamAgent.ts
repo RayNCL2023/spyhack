@@ -44,7 +44,7 @@ export async function streamAgent(
                 on.log(event.text);
             } else if (event.t === "verdict") {
                 verdict = event.verdict;
-            } else {
+            } else if (event.t === "error") {
                 on.error(event.message);
             }
         }

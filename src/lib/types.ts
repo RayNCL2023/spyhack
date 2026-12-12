@@ -33,6 +33,15 @@ export type Intercept = {
     visualNotes?: string[];
     /** Notes from the ingest stage, e.g. "headers unavailable". */
     notes: string[];
+    /** Text aimed at AI readers rather than the person. */
+    injection?: Injection;
+};
+
+/** Text aimed at AI readers rather than the person: hidden instructions, invisible characters. */
+export type Injection = {
+    hidden: string[];
+    instructions: string[];
+    invisible: number;
 };
 
 export type AgentId = "lantern" | "echo" | "tracer" | "redcell";
@@ -67,7 +76,8 @@ export type Verdict = {
 export type AgentEvent =
     | { t: "log"; text: string }
     | { t: "verdict"; verdict: Verdict }
-    | { t: "error"; message: string };
+    | { t: "error"; message: string }
+    | { t: "usage"; input: number; output: number; searches: number };
 
 export type AnalystDecision = "FORGERY" | "AUTHENTIC" | "REFERRED";
 

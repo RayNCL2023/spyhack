@@ -139,7 +139,7 @@ export default function ({
                 </div>
             </div>
 
-            <p className="min-h-[4.5rem] text-[1rem] leading-relaxed line-clamp-3">{subtitle}</p>
+            <p className="min-h-[6rem] text-[1rem] leading-relaxed line-clamp-4">{subtitle}</p>
 
             {v && (
                 <div className="flex flex-col gap-[.4rem] border-t-[1px] border-burn pt-[.6rem]">

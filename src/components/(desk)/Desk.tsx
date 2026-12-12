@@ -5,6 +5,7 @@ import ButtonBase from "@/components/(buttons)/ButtonBase";
 import CrtScreen from "@/components/(crt)/CrtScreen";
 import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
 import AgentFile from "@/components/(desk)/AgentFile";
+import TrackRecord from "@/components/(desk)/TrackRecord";
 import Boot from "@/components/(desk)/Boot";
 import CaseLog from "@/components/(desk)/CaseLog";
 import DecisionBar from "@/components/(desk)/DecisionBar";
@@ -61,6 +62,7 @@ export default function () {
     const [heard, setHeard] = useState<Set<string>>(new Set());
     const [voiceOn, setVoiceOn] = useState(false);
     const [openId, setOpenId] = useState<AgentId | null>(null);
+    const [showRecord, setShowRecord] = useState(false);
     const [muted, setMutedState] = useState(false);
     const [stamp, setStamp] = useState<{ decision: AnalystDecision; caseId: string } | null>(null);
     const [cases, setCases] = useState<CaseFile[]>([]);
@@ -274,6 +276,9 @@ export default function () {
                     <ButtonBase onClick={toggleMute} aria-pressed={!muted} className="text-[.8125rem]">
                         Sound {muted ? "off" : "on"}
                     </ButtonBase>
+                    <ButtonBase onClick={() => setShowRecord(true)} className="text-[.8125rem]">
+                        Track record
+                    </ButtonBase>
                     <ButtonBase onClick={() => setShowCases(true)} className="text-[.8125rem]">
                         Case files ({cases.length})
                     </ButtonBase>
@@ -314,6 +319,7 @@ export default function () {
                     onClose={() => setOpenId(null)}
                 />
             )}
+            {showRecord && <TrackRecord onClose={() => setShowRecord(false)} />}
             {showCases && <CaseLog cases={cases} onClose={() => setShowCases(false)} />}
         </CrtScreen>
     );

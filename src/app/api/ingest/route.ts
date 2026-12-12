@@ -8,6 +8,7 @@ import {
     ingestVoice,
     looksLikeRawEmail,
 } from "@/lib/ingest";
+import { scanInjection } from "@/lib/injection";
 import type { InterceptChannel } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
         if (!intercept.body && !intercept.subject) {
             return fail("The intercept is empty.");
         }
+        intercept.injection ??= scanInjection({ text: `${intercept.subject ?? ""}\n${intercept.body}` });
 
         return Response.json({ intercept });
     } catch (error) {
