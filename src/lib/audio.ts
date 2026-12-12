@@ -66,6 +66,7 @@ const EFFECTS = {
     filed: "/sfx/filed.mp3", // typewriter return and bell: an agent files a report
     stampHeavy: "/sfx/stamp-heavy.mp3", // rubber stamp slammed down: a hostile verdict
     stampClean: "/sfx/stamp-clean.mp3", // rubber stamp pressed: a clean verdict
+    stampBig: "/sfx/stamp-big.mp3", // the loud slam under every verdict
     alarm: "/sfx/alarm.mp3", // office alarm bell: a forgery is confirmed
     powerOn: "/sfx/power-on.mp3", // CRT switch, degauss and tube whine: the terminal wakes
     teleprinter: "/sfx/teleprinter.mp3", // teleprinter clatter: the boot report prints
@@ -122,11 +123,54 @@ export function primeAudio() {
  */
 export function thud(weight: "heavy" | "clean" = "heavy", alarm = false) {
     setTimeout(() => {
-        void sfx(weight === "heavy" ? "stampHeavy" : "stampClean", 0.95);
+        void slam();
+        void sfx(weight === "heavy" ? "stampHeavy" : "stampClean", 0.7);
         if (alarm) {
-            setTimeout(() => void sfx("alarm", 0.35), 380);
+            setTimeout(() => void sfx("alarm", 0.45), 420);
         }
     }, 120);
+}
+
+/**
+ * The big one: the loud stamp recording pushed well past unity through a limiter, with a
+ * synthesised sub-bass drop underneath so it lands on laptop speakers and a projector alike.
+ */
+async function slam() {
+    if (muted || typeof window === "undefined") {
+        return;
+    }
+    const buffer = await load("stampBig");
+    const ac = audio();
+    const t = ac.currentTime;
+
+    const limiter = ac.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 2;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.2;
+    limiter.connect(ac.destination);
+
+    if (buffer) {
+        const src = ac.createBufferSource();
+        src.buffer = buffer;
+        const gain = ac.createGain();
+        gain.gain.value = 2.4;
+        src.connect(gain).connect(limiter);
+        src.start(t);
+    }
+
+    const boom = ac.createOscillator();
+    boom.type = "sine";
+    boom.frequency.setValueAtTime(110, t);
+    boom.frequency.exponentialRampToValueAtTime(38, t + 0.35);
+    const env = ac.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(1.6, t + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    boom.connect(env).connect(limiter);
+    boom.start(t);
+    boom.stop(t + 0.55);
 }
 
 /** Starts the teleprinter clatter on a loop; call the returned function to fade it out. */
