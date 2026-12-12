@@ -22,6 +22,12 @@ const norm = (s: string) =>
         .replace(/\s+/g, " ")
         .trim();
 
+/** "are scams rising" → "Are scams rising?" */
+const tidy = (q: string) => {
+    const t = q.trim().replace(/[\s,.;:-]+$/, "");
+    return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[?!]$/.test(t) ? "" : "?"}`;
+};
+
 const ORDINALS: Record<string, number> = { one: 0, first: 0, "1": 0, two: 1, second: 1, "2": 1, three: 2, third: 2, "3": 2 };
 const GO = /[\s,.;-]*(?:(?:and\s+|then\s+)?(?:task collection|start collection|begin collection)|(?:and|then)\s+go)[\s.!]*$/i;
 
@@ -37,7 +43,7 @@ export function parseCommand(said: string, onDirection: boolean): Command {
     const question = text.match(/^\s*(?:the\s+)?(?:key\s+)?question(?:\s+is)?\s*[:,.-]?\s+(.+)$/i);
     if (question) {
         const go = GO.test(question[1]);
-        return { do: "question", text: question[1].replace(GO, "").trim(), go };
+        return { do: "question", text: tidy(question[1].replace(GO, "")), go };
     }
     const context = text.match(/^\s*(?:the\s+)?(?:context|decision|the decision is|this decides|it decides)(?:\s+is)?\s*[:,.-]?\s+(.+)$/i);
     if (context) {
@@ -81,7 +87,7 @@ export function parseCommand(said: string, onDirection: boolean): Command {
 
     if (onDirection && count >= 5) {
         const go = GO.test(text);
-        return { do: "question", text: text.replace(GO, "").trim(), go };
+        return { do: "question", text: tidy(text.replace(GO, "")), go };
     }
 
     return { do: "unknown" };
