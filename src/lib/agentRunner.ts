@@ -32,7 +32,7 @@ ${spec.brief}
 Rules:
 - Judge only from the evidence you are given. Other analysts cover other evidence; do not speculate about what they will find.
 - If your evidence cannot settle the question, say so and lower your confidence instead of guessing.
-- Write your working as 4 to 8 log lines. Each line starts with "> ", is under 110 characters, and cites something concrete. Clipped field-report style, plain English, no markdown.
+- Report your findings in 4 to 8 log lines: what the evidence shows, not a record of your thinking. Each line starts with "> ", is under 110 characters, and cites something concrete. Clipped field-report style, plain English, no markdown.
 - Then write exactly one verdict block and nothing after it:
 <verdict>{"assessment":"FORGERY|AUTHENTIC|INCONCLUSIVE","yardstick":"<term>","confidence":"LOW|MEDIUM|HIGH","evidence":["<short point>", "..."],"spoken":"<one sentence, max 22 words, said aloud in character>"}</verdict>
 - "assessment": FORGERY means the claim is ${PROJECT.hostile}; AUTHENTIC means it is true and genuine; INCONCLUSIVE means the record cannot settle it.
@@ -55,8 +55,23 @@ function visiblePart(text: string) {
     return text;
 }
 
+const upper = (value: unknown) => String(value ?? "").trim().toUpperCase();
+
+/** Maps near-misses such as "Highly likely (80-90%)" or "PROBABLY" onto the exact yardstick term. */
+function nearestTerm(value: unknown) {
+    const written = upper(value).replace(/[^A-Z ]/g, " ").replace(/\s+/g, " ").trim();
+    if (YARDSTICK.some((y) => y.term === written)) {
+        return written;
+    }
+    if (/^PROBAB/.test(written)) {
+        return "LIKELY";
+    }
+    const byLength = [...YARDSTICK].sort((a, b) => b.term.length - a.term.length);
+    return byLength.find((y) => written.includes(y.term))?.term ?? written;
+}
+
+/** Reads the last verdict block, forgiving small slips in casing, terms and list length. */
 function parseVerdict(text: string): Verdict {
-    const match = text.match(/<verdict>([\s\S]*?)<\/verdict>/);
     const fallback: Verdict = {
         assessment: "INCONCLUSIVE",
         yardstick: "REALISTIC POSSIBILITY",
@@ -64,15 +79,33 @@ function parseVerdict(text: string): Verdict {
         evidence: ["Analyst report could not be read."],
         spoken: "Report garbled in transmission. Treat my assessment as void.",
     };
-    if (!match) {
+    const start = text.lastIndexOf("<verdict");
+    const block = start >= 0 ? text.slice(start) : text;
+    const open = block.indexOf("{");
+    const close = block.lastIndexOf("}");
+    if (open < 0 || close < open) {
+        console.error("[verdict] no block in:", text.slice(-400));
         return fallback;
     }
     try {
-        const parsed = VerdictSchema.safeParse(JSON.parse(match[1]));
-        return parsed.success ? (parsed.data as Verdict) : fallback;
-    } catch {
-        return fallback;
+        const raw = JSON.parse(block.slice(open, close + 1)) as Record<string, unknown>;
+        const evidence = Array.isArray(raw.evidence) ? raw.evidence.map(String).slice(0, 6) : [];
+        const parsed = VerdictSchema.safeParse({
+            assessment: upper(raw.assessment),
+            yardstick: nearestTerm(raw.yardstick),
+            confidence: upper(raw.confidence),
+            evidence,
+            // A missing spoken line would leave the analyst silent: read the strongest point instead.
+            spoken: String(raw.spoken ?? "").trim() || evidence[0] || "",
+        });
+        if (parsed.success) {
+            return parsed.data as Verdict;
+        }
+        console.error("[verdict] schema:", parsed.error.message, JSON.stringify(raw));
+    } catch (error) {
+        console.error("[verdict] json:", error, block.slice(0, 600));
     }
+    return fallback;
 }
 
 type Emit = (event: AgentEvent) => void;
@@ -88,6 +121,12 @@ async function runOnce(spec: AgentSpec, emit: Emit, useSearch: boolean) {
 
     let fullText = "";
     let shown = 0;
+    let lineStart = true;
+    /** Writes a status line, opening a new line only if the model left one unfinished. */
+    const say = (text: string) => {
+        emit({ t: "log", text: `${lineStart ? "" : "\n"}${text}\n` });
+        lineStart = true;
+    };
 
     // pause_turn means a server tool loop paused: send the turn back to continue it.
     for (let round = 0; round < 4; round++) {
@@ -106,12 +145,18 @@ async function runOnce(spec: AgentSpec, emit: Emit, useSearch: boolean) {
         for await (const event of stream) {
             if (event.type === "content_block_start") {
                 if (event.content_block.type === "server_tool_use") {
-                    toolInputs.set(event.index, "");
+                    // The query may arrive whole here, or stream in as input_json_delta.
+                    const query = (event.content_block.input as { query?: string } | undefined)?.query;
+                    if (query) {
+                        say(`> SEARCHING: "${query}"`);
+                    } else {
+                        toolInputs.set(event.index, "");
+                    }
                 }
                 if (event.content_block.type === "web_search_tool_result") {
                     const content = event.content_block.content;
                     const count = Array.isArray(content) ? content.length : 0;
-                    emit({ t: "log", text: `\n> ARCHIVE RETURNED ${count} RECORD(S)\n` });
+                    say(`> ARCHIVE RETURNED ${count} RECORD(S)`);
                 }
             }
 
@@ -125,6 +170,7 @@ async function runOnce(spec: AgentSpec, emit: Emit, useSearch: boolean) {
                     if (visible.length > shown) {
                         emit({ t: "log", text: visible.slice(shown) });
                         shown = visible.length;
+                        lineStart = visible.endsWith("\n");
                     }
                 }
             }
@@ -133,7 +179,7 @@ async function runOnce(spec: AgentSpec, emit: Emit, useSearch: boolean) {
                 try {
                     const input = JSON.parse(toolInputs.get(event.index) || "{}") as { query?: string };
                     if (input.query) {
-                        emit({ t: "log", text: `\n> QUERYING ARCHIVE: "${input.query}"\n` });
+                        say(`> SEARCHING: "${input.query}"`);
                     }
                 } catch {
                     // Partial input: nothing to show.
