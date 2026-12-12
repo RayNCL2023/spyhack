@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ButtonBase from "@/components/(buttons)/ButtonBase";
+import NcscBrief, { type Problem } from "@/components/(desk)/NcscBrief";
 import CrtScreen from "@/components/(crt)/CrtScreen";
 import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
 import AgentFile from "@/components/(desk)/AgentFile";
@@ -70,6 +71,13 @@ const VOCAB: Vocabulary<AgentId> = {
 
 /** What the analyst says aloud to make each decision. */
 const SAY: Record<AnalystDecision, string> = { FORGERY: "false", AUTHENTIC: "verified", REFERRED: "unverified" };
+
+const NCSC: Problem[] = [
+    { code: "CC4", question: "How do we make phishing a thing of the past? (misuse of technology advances: deep fakes in social engineering)", answer: "Viral claims, screenshots and voice notes are checked for origin, manipulation technique and facts, so people are not tricked into acting on them." },
+    { code: "AI3", question: "How can AI strengthen threat detection, triage and incident response?", answer: "LANTERN, ECHO, TRACER and RED CELL triage a claim from separate evidence and say true, false or unverified." },
+    { code: "AI4", question: "How should autonomous or semi-autonomous cyber defence systems be evaluated and assured?", answer: "Every desk is measured by an eval: accuracy, false alarms, Brier score and calibration per yardstick term. A human signs off every verdict." },
+    { code: "AI5", question: "How can individual AI and machine learning systems be secured throughout their lifecycle?", answer: "Deterministic checks catch hidden instructions aimed at AI before any model reads the content, and the analysts treat them as evidence of manipulation." },
+];
 
 export default function () {
     const [booted, setBooted] = useState(true);
@@ -422,6 +430,7 @@ export default function () {
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem] text-[.875rem]">
                     <Clock />
                     <RadioMic onCommand={onVoice} enabled={booted} />
+                    <NcscBrief challenge="No Time to Lie" problems={NCSC} />
                     <ButtonBase onClick={toggleMute} aria-pressed={!muted} className="text-[.8125rem]">
                         Sound {muted ? "off" : "on"}
                     </ButtonBase>
