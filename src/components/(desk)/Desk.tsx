@@ -11,10 +11,13 @@ import Boot from "@/components/(desk)/Boot";
 import CaseLog from "@/components/(desk)/CaseLog";
 import DecisionBar from "@/components/(desk)/DecisionBar";
 import InterceptPanel from "@/components/(desk)/InterceptPanel";
+import RadioMic from "@/components/(desk)/RadioMic";
 import Stamp from "@/components/(desk)/Stamp";
 import { AGENTS } from "@/lib/agentsMeta";
 import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick, voiceAvailable, type Line } from "@/lib/audio";
+import { parseCommand, type Vocabulary } from "@/lib/commands";
 import { deskLeaning, deskScore } from "@/lib/desk";
+import { SAMPLES } from "@/lib/samples";
 import { streamAgent } from "@/lib/streamAgent";
 import { DECISION_LABEL, PROJECT } from "@/lib/project";
 import type { AgentId, AnalystDecision, CaseFile, Intercept, Verdict } from "@/lib/types";
@@ -50,6 +53,22 @@ function Clock() {
         </span>
     );
 }
+
+const VOCAB: Vocabulary<AgentId> = {
+    agents: [[/\blantern\b/, "lantern"], [/\becho\b/, "echo"], [/\btracer\b/, "tracer"], [/\bred ?(cell|sell|cel)\b/, "redcell"]],
+    samples: SAMPLES,
+    aliases: {
+        "Cash ban": ["cash", "ban", "banknotes"],
+        "Founding of the NCSC": ["ncsc", "founding", "founded", "cyber"],
+        "Investment voice note": ["investment", "voice", "crypto"],
+        "Weather paywall": ["weather", "paywall", "office"],
+    },
+    hostile: /\b(false|fake|misleading|hoax|bogus|untrue|wrong|made up|fabricated|forgery|not true|isn't true|disinformation)\b/,
+    clean: /\b(true|accurate|correct|genuine|authentic|checks out|verified|legit|real)\b/,
+};
+
+/** What the analyst says aloud to make each decision. */
+const SAY: Record<AnalystDecision, string> = { FORGERY: "false", AUTHENTIC: "verified", REFERRED: "unverified" };
 
 export default function () {
     const [booted, setBooted] = useState(true);
@@ -265,6 +284,73 @@ export default function () {
         }
     };
 
+    // Push-to-talk: the analyst speaks to the desk.
+    const onVoice = (said: string): string => {
+        const command = parseCommand(said, VOCAB);
+        const working = ingesting || (Boolean(intercept) && !allDone);
+        switch (command.do) {
+            case "analyse":
+            case "sample": {
+                if (working) {
+                    return "The desk is still working. Say it again when every report is in.";
+                }
+                const sample = command.do === "sample" ? SAMPLES[command.index] : null;
+                const form = new FormData();
+                form.append("text", sample ? sample.text : command.do === "analyse" ? command.text : "");
+                if (sample?.channel) {
+                    form.append("channel", sample.channel);
+                }
+                setShowRecord(false);
+                setShowCases(false);
+                setStamp(null);
+                void ingest({ body: form });
+                return sample ? `Loading training sample: ${sample.label}.` : "Claim logged. Analysts tasked.";
+            }
+            case "decide": {
+                if (!intercept || !desk) {
+                    return "Nothing on the desk to decide yet.";
+                }
+                const leaning = deskLeaning(desk.score);
+                const against =
+                    (command.decision === "AUTHENTIC" && leaning === "FORGERY") ||
+                    (command.decision === "FORGERY" && leaning === "AUTHENTIC");
+                if ((against || command.decision === "REFERRED") && !command.reason) {
+                    return `${against ? "That goes against the desk" : "Referring needs a note"}. Say “${SAY[command.decision]} because …”.`;
+                }
+                decide(command.decision, command.reason);
+                return `Stamped: ${SAY[command.decision]}${command.reason ? `, because ${command.reason}` : ""}.`;
+            }
+            case "report": {
+                setOpenId(command.agent);
+                return `Opening ${AGENTS.find((a) => a.id === command.agent)?.codename}'s file.`;
+            }
+            case "reset":
+                reset();
+                return "Desk cleared.";
+            case "record":
+                setShowRecord(true);
+                return "Opening the track record.";
+            case "cases":
+                setShowCases(true);
+                return "Opening the case files.";
+            case "close":
+                setOpenId(null);
+                setShowRecord(false);
+                setShowCases(false);
+                setStamp(null);
+                setFlash(false);
+                return "Closed.";
+            case "sound":
+                if (muted === command.on) {
+                    toggleMute();
+                }
+                return command.on ? "Sound on." : "Sound off.";
+            default:
+                void speak("handler", "Say again, over.");
+                return "Try “load the weather one”, “Lantern's report”, “false”, “new claim”, or “check this claim: …”";
+        }
+    };
+
     return (
         <CrtScreen className="flex flex-col gap-[1.25rem] p-[1.25rem] md:p-[2rem]">
             {!booted && <Boot lines={BOOT} onDone={finishBoot} />}
@@ -276,6 +362,7 @@ export default function () {
                 </div>
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem] text-[.875rem]">
                     <Clock />
+                    <RadioMic onCommand={onVoice} enabled={booted} />
                     <ButtonBase onClick={toggleMute} aria-pressed={!muted} className="text-[.8125rem]">
                         Sound {muted ? "off" : "on"}
                     </ButtonBase>
