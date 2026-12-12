@@ -63,8 +63,12 @@ const EFFECTS = {
     intercept: "/sfx/intercept.mp3", // shortwave tuning and a burst of morse: a message arrives
     keyUp: "/sfx/key-up.mp3", // radio push-to-talk: an agent takes the line
     keyDown: "/sfx/key-down.mp3", // squelch tail: the agent releases it
-    stamp: "/sfx/stamp.mp3", // rubber stamp: the case is decided
     filed: "/sfx/filed.mp3", // typewriter return and bell: an agent files a report
+    stampHeavy: "/sfx/stamp-heavy.mp3", // rubber stamp slammed down: a hostile verdict
+    stampClean: "/sfx/stamp-clean.mp3", // rubber stamp pressed: a clean verdict
+    alarm: "/sfx/alarm.mp3", // office alarm bell: a forgery is confirmed
+    powerOn: "/sfx/power-on.mp3", // CRT switch, degauss and tube whine: the terminal wakes
+    teleprinter: "/sfx/teleprinter.mp3", // teleprinter clatter: the boot report prints
 } as const;
 
 export type Effect = keyof typeof EFFECTS;
@@ -104,9 +108,57 @@ export async function sfx(name: Effect, volume = 0.6): Promise<void> {
     });
 }
 
-/** The rubber stamp, for the final decision. */
-export function thud() {
-    void sfx("stamp", 0.9);
+/** Decodes every effect ahead of time, so the first stamp or bell lands on its frame. Call after a click or key. */
+export function primeAudio() {
+    audio();
+    for (const name of Object.keys(EFFECTS) as Effect[]) {
+        void load(name);
+    }
+}
+
+/**
+ * The rubber stamp for a decision, timed to land as the stamp graphic hits the page.
+ * A hostile call slams down and rings the office alarm; a clean one is pressed firmly.
+ */
+export function thud(weight: "heavy" | "clean" = "heavy", alarm = false) {
+    setTimeout(() => {
+        void sfx(weight === "heavy" ? "stampHeavy" : "stampClean", 0.95);
+        if (alarm) {
+            setTimeout(() => void sfx("alarm", 0.35), 380);
+        }
+    }, 120);
+}
+
+/** Starts the teleprinter clatter on a loop; call the returned function to fade it out. */
+export function teleprinter(): () => void {
+    if (muted || typeof window === "undefined") {
+        return () => {};
+    }
+    let stopped = false;
+    let stopNow: (() => void) | null = null;
+    void load("teleprinter").then((buffer) => {
+        if (!buffer || stopped || muted) {
+            return;
+        }
+        const ac = audio();
+        const src = ac.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        const gain = ac.createGain();
+        gain.gain.value = 0.28;
+        src.connect(gain).connect(ac.destination);
+        src.start(0, Math.random() * buffer.duration * 0.5);
+        stopNow = () => {
+            const t = ac.currentTime;
+            gain.gain.setValueAtTime(gain.gain.value, t);
+            gain.gain.linearRampToValueAtTime(0, t + 0.25);
+            src.stop(t + 0.3);
+        };
+    });
+    return () => {
+        stopped = true;
+        stopNow?.();
+    };
 }
 
 /** Apollo-era Quindar tone: 2525 Hz opens a transmission, 2475 Hz closes it, 250 ms each. */
