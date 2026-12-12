@@ -11,7 +11,7 @@ import Dossier from "@/components/(station)/Dossier";
 import OfficerPanel, { type OfficerState } from "@/components/(station)/OfficerPanel";
 import SourceRegister from "@/components/(station)/SourceRegister";
 import Stamp from "@/components/(station)/Stamp";
-import { onSpeakerChange, setMuted, speak, stopVoices, thud, tick } from "@/lib/audio";
+import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick } from "@/lib/audio";
 import { CYCLE, OFFICERS, SAMPLE_REQUIREMENTS, type CycleKey } from "@/lib/officers";
 import { streamStage } from "@/lib/streamStage";
 import type { AgentId, Analysis, Briefing, Challenge, Intercept, Requirement, Source } from "@/lib/types";
@@ -72,7 +72,7 @@ export default function () {
     useEffect(() => {
         setBooted(sessionStorage.getItem("registry:booted") === "1");
         setRef(reference());
-        onSpeakerChange(setSpeaking);
+        onSpeakerChange((line) => setSpeaking(line?.speaker ?? null));
     }, []);
 
     const finishBoot = useCallback(() => {
@@ -114,6 +114,8 @@ export default function () {
         if (!requirement.question.trim()) {
             return;
         }
+        stopVoices();
+        void sfx("intercept", 0.5);
         setReached(1);
         setView("collection");
         setAnalysis(undefined);
@@ -124,6 +126,7 @@ export default function () {
         if (!result) {
             return;
         }
+        void sfx("filed", 0.3);
         setSources(result.sources.map((s) => ({ ...s, included: true })));
         setGaps(result.gaps);
         setReached(2);
@@ -140,10 +143,12 @@ export default function () {
         if (!result) {
             return;
         }
+        void sfx("filed", 0.3);
         setAnalysis(result);
         void speak("ledger", result.judgement);
         const review = await run<Challenge>("redcell", "challenge", { requirement, sources, analysis: result });
         if (review) {
+            void sfx("filed", 0.3);
             setChallenge(review);
             void speak("redcell", review.stands ? `The judgement stands. ${review.alternative}` : `The judgement does not stand. ${review.alternative}`);
         }
@@ -157,6 +162,7 @@ export default function () {
         if (!result) {
             return;
         }
+        void sfx("filed", 0.3);
         setBriefing(result);
         void speak("herald", result.spoken);
     };
