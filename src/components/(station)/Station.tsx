@@ -9,10 +9,12 @@ import Boot from "@/components/(station)/Boot";
 import CycleRail from "@/components/(station)/CycleRail";
 import Dossier from "@/components/(station)/Dossier";
 import OfficerPanel, { type OfficerState } from "@/components/(station)/OfficerPanel";
+import RadioMic from "@/components/(station)/RadioMic";
 import SourceRegister from "@/components/(station)/SourceRegister";
 import Stamp from "@/components/(station)/Stamp";
 import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick } from "@/lib/audio";
 import { CYCLE, OFFICERS, SAMPLE_REQUIREMENTS, type CycleKey } from "@/lib/officers";
+import { parseCommand } from "@/lib/commands";
 import { streamStage } from "@/lib/streamStage";
 import type { AgentId, Analysis, Briefing, Challenge, Intercept, Requirement, Source } from "@/lib/types";
 
@@ -110,8 +112,8 @@ export default function () {
         }
     }
 
-    const collect = async () => {
-        if (!requirement.question.trim()) {
+    const collect = async (req: Requirement = requirement) => {
+        if (!req.question.trim()) {
             return;
         }
         stopVoices();
@@ -122,7 +124,7 @@ export default function () {
         setChallenge(undefined);
         setBriefing(undefined);
         setReleased(false);
-        const result = await run<{ sources: Source[]; gaps: string[] }>("harvest", "collect", { requirement });
+        const result = await run<{ sources: Source[]; gaps: string[] }>("harvest", "collect", { requirement: req });
         if (!result) {
             return;
         }
@@ -225,6 +227,93 @@ export default function () {
         setRef(reference());
     };
 
+    const approve = () => {
+        stopVoices();
+        thud();
+        setReleased(true);
+        void speak("handler", "Briefing approved and released.");
+    };
+
+    // Push-to-talk: the station chief dictates the question or gives orders.
+    const onVoice = (said: string): string => {
+        const command = parseCommand(said, view === "direction");
+        switch (command.do) {
+            case "question": {
+                const next = { ...requirement, question: command.text };
+                setRequirement(next);
+                setView("direction");
+                if (command.go && !busy) {
+                    void collect(next);
+                    return "Question logged. HARVEST tasked with collection.";
+                }
+                return "Question logged. Say “task collection” when ready.";
+            }
+            case "context":
+                setRequirement((r) => ({ ...r, context: command.text }));
+                return "Decision noted.";
+            case "example": {
+                const example = SAMPLE_REQUIREMENTS[command.index];
+                if (!example) {
+                    return "There are three examples. Say “example one”, “two” or “three”.";
+                }
+                setRequirement(example);
+                setView("direction");
+                return `Example loaded: ${example.question}`;
+            }
+            case "collect":
+                if (busy || !requirement.question.trim()) {
+                    return busy ? "Officers are still working." : "Dictate the question first: “the question is …”.";
+                }
+                void collect();
+                return "HARVEST tasked with collection.";
+            case "analyse":
+                if (busy || !sources.some((src) => src.included !== false)) {
+                    return busy ? "Officers are still working." : "No graded sources to analyse yet.";
+                }
+                void analyse();
+                return "LEDGER tasked with analysis. RED CELL will challenge it.";
+            case "brief":
+                if (busy || !analysis) {
+                    return busy ? "Officers are still working." : "Run the analysis before briefing.";
+                }
+                void disseminate();
+                return "HERALD is drafting the briefing.";
+            case "read":
+                if (!briefing) {
+                    return "No briefing to read yet.";
+                }
+                void speak("herald", briefing.spoken);
+                return "HERALD reading the briefing.";
+            case "approve":
+                if (!briefing) {
+                    return "No briefing to approve yet.";
+                }
+                setView("dissemination");
+                approve();
+                return "Approved for release.";
+            case "restart":
+                restart();
+                return "New requirement. Station cleared.";
+            case "view": {
+                const index = CYCLE.findIndex((c) => c.key === command.key);
+                if (index > reached) {
+                    return "The cycle hasn't reached that stage yet.";
+                }
+                setView(command.key);
+                return `Showing ${CYCLE[index].name.toLowerCase()}.`;
+            }
+            case "sound":
+                if (muted === command.on) {
+                    setMuted(!muted);
+                    setMutedState(!muted);
+                }
+                return command.on ? "Sound on." : "Sound off.";
+            default:
+                void speak("handler", "Say again, over.");
+                return "Try “the question is … and task collection”, “run analysis”, “brief me”, “approve for release” or “example two”.";
+        }
+    };
+
     // While a stage runs, follow its officer; otherwise show the officer for the stage on screen.
     const officerId: AgentId = busy
         ? focus
@@ -243,6 +332,7 @@ export default function () {
                 </div>
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem]">
                     <span className="text-dim text-[.875rem] tabular-nums">Ref {ref}</span>
+                    <RadioMic onCommand={onVoice} enabled={booted} />
                     <ButtonBase
                         onClick={() => {
                             setMuted(!muted);
@@ -375,14 +465,7 @@ export default function () {
                                         <ButtonBase onClick={() => window.print()} className="hover:bg-phosphor hover:text-void">
                                             Print dossier
                                         </ButtonBase>
-                                        <ButtonPrimary
-                                            onClick={() => {
-                                                stopVoices();
-                                                thud();
-                                                setReleased(true);
-                                                void speak("handler", "Briefing approved and released.");
-                                            }}
-                                        >
+                                        <ButtonPrimary onClick={approve}>
                                             Approve for release
                                         </ButtonPrimary>
                                     </div>
