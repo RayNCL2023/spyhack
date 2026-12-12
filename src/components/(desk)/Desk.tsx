@@ -241,7 +241,7 @@ export default function () {
         localStorage.setItem(STORE, JSON.stringify(next));
 
         stopVoices();
-        thud();
+        thud(decision === "FORGERY" ? "heavy" : "clean", decision === "FORGERY");
         setStamp({ decision, caseId: intercept.id });
         void speak(
             "handler",
