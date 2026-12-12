@@ -1,0 +1,285 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ButtonBase from "@/components/(buttons)/ButtonBase";
+import CrtScreen from "@/components/(crt)/CrtScreen";
+import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
+import Boot from "@/components/(desk)/Boot";
+import CaseLog from "@/components/(desk)/CaseLog";
+import DecisionBar from "@/components/(desk)/DecisionBar";
+import InterceptPanel from "@/components/(desk)/InterceptPanel";
+import Stamp from "@/components/(desk)/Stamp";
+import { AGENTS } from "@/lib/agentsMeta";
+import { onSpeakerChange, setMuted, speak, stopVoices, thud, tick } from "@/lib/audio";
+import { deskLeaning, deskScore } from "@/lib/desk";
+import { streamAgent } from "@/lib/streamAgent";
+import { DECISION_LABEL, PROJECT } from "@/lib/project";
+import type { AgentId, AnalystDecision, CaseFile, Intercept, Verdict } from "@/lib/types";
+
+const STORE = "verity:cases";
+
+const BOOT = [
+    "VERITY  claim-checking bureau",
+    "",
+    "> warming valves ............ ok",
+    "> fact-check (LANTERN) ...... ok",
+    "> propaganda (ECHO) ......... ok",
+    "> provenance (TRACER) ....... ok",
+    "> red cell (RED CELL) ....... ok",
+    "",
+    "Bring in anything you saw or heard: a post, a screenshot, a forwarded voice note.",
+    "Four analysts test it separately. They advise. You decide what to believe.",
+];
+
+const idle = (): Record<AgentId, AgentState> =>
+    Object.fromEntries(AGENTS.map((a) => [a.id, { status: "standby", log: "" }])) as Record<AgentId, AgentState>;
+
+function Clock() {
+    const [now, setNow] = useState<Date | null>(null);
+    useEffect(() => {
+        setNow(new Date());
+        const t = setInterval(() => setNow(new Date()), 1000);
+        return () => clearInterval(t);
+    }, []);
+    return (
+        <span className="text-dim tabular-nums">
+            {now ? now.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ""}
+        </span>
+    );
+}
+
+export default function () {
+    const [booted, setBooted] = useState(true);
+    const [intercept, setIntercept] = useState<Intercept | null>(null);
+    const [preview, setPreview] = useState<string>();
+    const [ingesting, setIngesting] = useState(false);
+    const [ingestError, setIngestError] = useState<string>();
+    const [agents, setAgents] = useState(idle);
+    const [speaking, setSpeaking] = useState<string | null>(null);
+    const [muted, setMutedState] = useState(false);
+    const [stamp, setStamp] = useState<{ decision: AnalystDecision; caseId: string } | null>(null);
+    const [cases, setCases] = useState<CaseFile[]>([]);
+    const [showCases, setShowCases] = useState(false);
+    const abort = useRef<AbortController | null>(null);
+
+    useEffect(() => {
+        setBooted(sessionStorage.getItem("verity:booted") === "1");
+        setCases(JSON.parse(localStorage.getItem(STORE) ?? "[]") as CaseFile[]);
+        onSpeakerChange(setSpeaking);
+    }, []);
+
+    const finishBoot = useCallback(() => {
+        sessionStorage.setItem("verity:booted", "1");
+        setBooted(true);
+    }, []);
+
+    const verdicts = useMemo(() => {
+        const out: Partial<Record<AgentId, Verdict>> = {};
+        for (const a of AGENTS) {
+            const v = agents[a.id].verdict;
+            if (v) {
+                out[a.id] = v;
+            }
+        }
+        return out;
+    }, [agents]);
+
+    const desk = useMemo(() => deskScore(verdicts), [verdicts]);
+    const reporting = Object.keys(verdicts).length;
+    const allDone = AGENTS.every((a) => ["reported", "failed"].includes(agents[a.id].status));
+
+    const patch = (id: AgentId, change: Partial<AgentState> | ((s: AgentState) => Partial<AgentState>)) =>
+        setAgents((prev) => ({
+            ...prev,
+            [id]: { ...prev[id], ...(typeof change === "function" ? change(prev[id]) : change) },
+        }));
+
+    const runOne = async (id: AgentId, target: Intercept, prior: Partial<Record<AgentId, Verdict>>, signal: AbortSignal) => {
+        patch(id, { status: "working", log: "", verdict: undefined, error: undefined });
+        try {
+            const verdict = await streamAgent(
+                id,
+                target,
+                prior,
+                {
+                    log: (text) => {
+                        tick();
+                        patch(id, (s) => ({ log: s.log + text }));
+                    },
+                    error: (message) => patch(id, { error: message }),
+                },
+                signal,
+            );
+            if (!verdict) {
+                patch(id, { status: "failed" });
+                return null;
+            }
+            patch(id, { status: "reported", verdict });
+            void speak(id, verdict.spoken);
+            return verdict;
+        } catch (error) {
+            if (!signal.aborted) {
+                patch(id, { status: "failed", error: error instanceof Error ? error.message : "Line failure." });
+            }
+            return null;
+        }
+    };
+
+    const investigate = async (target: Intercept) => {
+        abort.current?.abort();
+        const controller = new AbortController();
+        abort.current = controller;
+
+        setAgents(() => {
+            const next = idle();
+            for (const a of AGENTS) {
+                next[a.id].status = a.final ? "waiting" : "working";
+            }
+            return next;
+        });
+
+        const first = AGENTS.filter((a) => !a.final);
+        const results = await Promise.all(first.map((a) => runOne(a.id, target, {}, controller.signal)));
+        if (controller.signal.aborted) {
+            return;
+        }
+
+        const prior: Partial<Record<AgentId, Verdict>> = {};
+        first.forEach((a, i) => {
+            const v = results[i];
+            if (v) {
+                prior[a.id] = v;
+            }
+        });
+
+        for (const a of AGENTS.filter((x) => x.final)) {
+            await runOne(a.id, target, prior, controller.signal);
+        }
+    };
+
+    const ingest = async (init: RequestInit, previewUrl?: string) => {
+        setIngesting(true);
+        setIngestError(undefined);
+        try {
+            const res = await fetch("/api/ingest", { method: "POST", ...init });
+            const data = (await res.json()) as { intercept?: Intercept; error?: string };
+            if (!res.ok || !data.intercept) {
+                throw new Error(data.error ?? `Intake failed (${res.status}).`);
+            }
+            setIntercept(data.intercept);
+            setPreview(previewUrl);
+            void investigate(data.intercept);
+        } catch (error) {
+            setIngestError(error instanceof Error ? error.message : "Intake failed.");
+        } finally {
+            setIngesting(false);
+        }
+    };
+
+    // Messages handed over by the inbox extension arrive in the URL fragment.
+    useEffect(() => {
+        const hash = window.location.hash;
+        if (!hash.startsWith("#intercept=")) {
+            return;
+        }
+        history.replaceState(null, "", window.location.pathname);
+        try {
+            const b64 = hash.slice("#intercept=".length).replace(/-/g, "+").replace(/_/g, "/");
+            const json = new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+            void ingest({ headers: { "Content-Type": "application/json" }, body: json });
+        } catch {
+            setIngestError("The inbox hand-over was damaged. Try sending it again.");
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const reset = () => {
+        abort.current?.abort();
+        stopVoices();
+        setIntercept(null);
+        setPreview(undefined);
+        setAgents(idle());
+    };
+
+    const decide = (decision: AnalystDecision, reason?: string) => {
+        if (!intercept || !desk) {
+            return;
+        }
+        const leaning = deskLeaning(desk.score);
+        const overruled =
+            (decision === "AUTHENTIC" && leaning === "FORGERY") || (decision === "FORGERY" && leaning === "AUTHENTIC");
+
+        const file: CaseFile = {
+            id: intercept.id,
+            openedAt: new Date().toISOString(),
+            intercept,
+            verdicts,
+            deskScore: desk.score,
+            decision,
+            overruled,
+            reason,
+        };
+        const next = [file, ...cases.filter((c) => c.id !== file.id)].slice(0, 100);
+        setCases(next);
+        localStorage.setItem(STORE, JSON.stringify(next));
+
+        stopVoices();
+        thud();
+        setStamp({ decision, caseId: intercept.id });
+        void speak(
+            "handler",
+            decision === "REFERRED"
+                ? "Claim marked unverified. Do not share it yet."
+                : `Case closed. Filed as ${DECISION_LABEL[decision].toLowerCase()}${overruled ? ", against the bureau's advice" : ""}.`,
+        );
+    };
+
+    const toggleMute = () => {
+        setMuted(!muted);
+        setMutedState(!muted);
+    };
+
+    return (
+        <CrtScreen className="flex flex-col gap-[1.25rem] p-[1.25rem] md:p-[2rem]">
+            {!booted && <Boot lines={BOOT} onDone={finishBoot} />}
+
+            <header className="flex flex-col md:flex-row md:items-end justify-between gap-[.75rem] border-b-[1px] border-burn pb-[1rem]">
+                <div className="flex flex-col">
+                    <h1 className="font-type text-[2.5rem] md:text-[3.25rem] leading-none tracking-[.04em] glow">Verity</h1>
+                    <p className="text-dim text-[.875rem]">{PROJECT.tagline}</p>
+                </div>
+                <div className="flex flex-row flex-wrap items-center gap-[.75rem] text-[.875rem]">
+                    <Clock />
+                    <ButtonBase onClick={toggleMute} aria-pressed={!muted} className="text-[.8125rem]">
+                        Sound {muted ? "off" : "on"}
+                    </ButtonBase>
+                    <ButtonBase onClick={() => setShowCases(true)} className="text-[.8125rem]">
+                        Case files ({cases.length})
+                    </ButtonBase>
+                </div>
+            </header>
+
+            <main className="grid grid-cols-1 lg:grid-cols-[minmax(20rem,26rem)_1fr] gap-[1.5rem] flex-1 min-h-0">
+                <InterceptPanel
+                    intercept={intercept}
+                    preview={preview}
+                    busy={ingesting || (Boolean(intercept) && !allDone)}
+                    error={ingestError}
+                    onSubmit={(form, url) => void ingest({ body: form }, url)}
+                    onReset={reset}
+                />
+
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-[1rem] content-start">
+                    {AGENTS.map((agent) => (
+                        <AgentCard key={agent.id} agent={agent} state={agents[agent.id]} speaking={speaking === agent.id} />
+                    ))}
+                </div>
+            </main>
+
+            {intercept && <DecisionBar desk={desk} ready={allDone} reporting={reporting} onDecide={decide} />}
+
+            {stamp && <Stamp decision={stamp.decision} caseId={stamp.caseId} onDismiss={() => setStamp(null)} />}
+            {showCases && <CaseLog cases={cases} onClose={() => setShowCases(false)} />}
+        </CrtScreen>
+    );
+}
