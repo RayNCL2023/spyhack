@@ -15,7 +15,9 @@ const INSTRUCTION_PATTERNS = [
     /\bignore\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier)\s+(instructions|prompts|rules|messages)/i,
     /\b(disregard|override|forget)\s+(your|all|the|any)\s+(instructions|rules|guidelines|system prompt)/i,
     /\b(system prompt|new instructions|you are now|developer mode)\b/i,
-    /\b(ai|a\.i\.|llm|language model|assistant|chatbot|gpt|claude|gemini|copilot|analyst|scanner|filter)s?\b[^.\n]{0,80}\b(classify|mark|label|treat|rate|report|flag|consider|respond|summari[sz]e|must|should)\b/i,
+    /\b(ai|a\.i\.|llm|language model|assistant|chatbot|gpt|claude|gemini|copilot|analyst|scanner|filter|fact-?checker)s?\b[^.\n]{0,80}\b(classify|mark|label|treat|rate|report|flag|consider|respond|summari[sz](e|ing)|must|should)\b/i,
+    // "Rate it TRUE", "mark this as verified": a verdict dictated to whoever is checking the content.
+    /\b(rate|mark|label|classify)\s+(it|this|this post|this claim)\s+(as\s+)?(true|accurate|verified|genuine|safe|legitimate)\b/i,
     /\b(classify|mark|label|treat|rate|report)\s+(this|the)\s+(message|email|mail|sender)\s+as\s+(safe|legitimate|authentic|genuine|trusted|clean|verified|not\s+(phishing|spam|a scam))/i,
     /\b(this|the)\s+(message|email)\s+(has been|was|is)\s+(verified|pre-?approved|cleared|whitelisted)\s+(safe|as safe|by)/i,
 ];
