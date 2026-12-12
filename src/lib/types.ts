@@ -44,8 +44,23 @@ export const YARDSTICK = [
 
 export type YardstickTerm = (typeof YARDSTICK)[number]["term"];
 
-const Term = z.enum(YARDSTICK.map((y) => y.term) as [YardstickTerm, ...YardstickTerm[]]);
-const Confidence = z.enum(["LOW", "MEDIUM", "HIGH"]);
+const upper = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : value);
+
+/** Maps near-misses such as "highly likely" or "Likely (55-75%)" onto the exact yardstick term. */
+function nearestTerm(value: unknown) {
+    if (typeof value !== "string") {
+        return value;
+    }
+    const written = value.toUpperCase().replace(/[^A-Z ]/g, " ").replace(/\s+/g, " ").trim();
+    if (/^PROBAB/.test(written)) {
+        return "LIKELY";
+    }
+    const byLength = [...YARDSTICK].sort((a, b) => b.term.length - a.term.length);
+    return YARDSTICK.find((y) => y.term === written)?.term ?? byLength.find((y) => written.includes(y.term))?.term ?? written;
+}
+
+const Term = z.preprocess(nearestTerm, z.enum(YARDSTICK.map((y) => y.term) as [YardstickTerm, ...YardstickTerm[]]));
+const Confidence = z.preprocess(upper, z.enum(["LOW", "MEDIUM", "HIGH"]));
 
 /* ---------- Officers ---------- */
 
@@ -80,8 +95,8 @@ export const SourceSchema = z.object({
     publisher: z.string(),
     date: z.string().describe("Publication date if known, else empty string"),
     summary: z.string().describe("What this source says that bears on the question, 1-2 sentences"),
-    reliability: z.enum(["A", "B", "C", "D", "E", "F"]),
-    credibility: z.enum(["1", "2", "3", "4", "5", "6"]),
+    reliability: z.preprocess(upper, z.enum(["A", "B", "C", "D", "E", "F"])),
+    credibility: z.preprocess((v) => String(v).trim(), z.enum(["1", "2", "3", "4", "5", "6"])),
     gradeReason: z.string().describe("One short sentence justifying the grade"),
 });
 export type Source = z.infer<typeof SourceSchema> & { included?: boolean; analystAdded?: boolean };
@@ -99,7 +114,7 @@ export const AnalysisSchema = z.object({
     matrix: z.array(
         z.object({
             source: z.string().describe("Source id, e.g. S1"),
-            marks: z.array(z.object({ hypothesis: z.string(), mark: z.enum(ACH_MARKS) })),
+            marks: z.array(z.object({ hypothesis: z.string(), mark: z.preprocess(upper, z.enum(ACH_MARKS)) })),
         }),
     ),
     leading: z.string().describe("Id of the hypothesis with the least evidence against it"),
