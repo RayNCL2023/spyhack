@@ -2,10 +2,15 @@
 
 import type { Speaker } from "./elevenlabs";
 
+/** A line that has started playing: who, what, and how long the audio runs. */
+export type Line = { speaker: Speaker; text: string; durationMs: number };
+
 let ctx: AudioContext | null = null;
 let muted = false;
 let lastTick = 0;
 let voiceEnabled: boolean | null = null;
+/** True while a voice holds the line: other sounds duck under it. */
+let onAir = false;
 
 function audio() {
     if (!ctx) {
@@ -48,37 +53,100 @@ export function tick(strength = 1) {
     filter.type = "bandpass";
     filter.frequency.value = 2200 + Math.random() * 900;
     const gain = ac.createGain();
-    gain.gain.value = 0.05 * strength;
+    gain.gain.value = 0.05 * strength * (onAir ? 0.25 : 1);
     src.connect(filter).connect(gain).connect(ac.destination);
     src.start();
 }
 
-/** A low thud for the rubber stamp. */
-export function thud() {
-    if (muted) {
+// Recorded effects (generated with ElevenLabs), decoded once and played through Web Audio.
+const EFFECTS = {
+    intercept: "/sfx/intercept.mp3", // shortwave tuning and a burst of morse: a message arrives
+    keyUp: "/sfx/key-up.mp3", // radio push-to-talk: an agent takes the line
+    keyDown: "/sfx/key-down.mp3", // squelch tail: the agent releases it
+    stamp: "/sfx/stamp.mp3", // rubber stamp: the case is decided
+    filed: "/sfx/filed.mp3", // typewriter return and bell: an agent files a report
+} as const;
+
+export type Effect = keyof typeof EFFECTS;
+
+const buffers = new Map<Effect, Promise<AudioBuffer | null>>();
+
+function load(name: Effect) {
+    let buffer = buffers.get(name);
+    if (!buffer) {
+        buffer = fetch(EFFECTS[name])
+            .then((res) => res.arrayBuffer())
+            .then((data) => audio().decodeAudioData(data))
+            .catch(() => null);
+        buffers.set(name, buffer);
+    }
+    return buffer;
+}
+
+/** Plays a recorded effect; resolves when it ends. Quieter while someone is speaking. */
+export async function sfx(name: Effect, volume = 0.6): Promise<void> {
+    if (muted || typeof window === "undefined") {
         return;
+    }
+    const buffer = await load(name);
+    if (!buffer || muted) {
+        return;
+    }
+    const ac = audio();
+    const src = ac.createBufferSource();
+    src.buffer = buffer;
+    const gain = ac.createGain();
+    gain.gain.value = volume * (onAir && name !== "keyUp" && name !== "keyDown" ? 0.35 : 1);
+    src.connect(gain).connect(ac.destination);
+    return new Promise((resolve) => {
+        src.onended = () => resolve();
+        src.start();
+    });
+}
+
+/** The rubber stamp, for the final decision. */
+export function thud() {
+    void sfx("stamp", 0.9);
+}
+
+/** Apollo-era Quindar tone: 2525 Hz opens a transmission, 2475 Hz closes it, 250 ms each. */
+function quindar(open: boolean): Promise<void> {
+    if (muted) {
+        return Promise.resolve();
     }
     const ac = audio();
     const osc = ac.createOscillator();
     const gain = ac.createGain();
-    osc.frequency.setValueAtTime(140, ac.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(40, ac.currentTime + 0.25);
-    gain.gain.setValueAtTime(0.5, ac.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.3);
+    const t = ac.currentTime;
+    osc.type = "sine";
+    osc.frequency.value = open ? 2525 : 2475;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.06, t + 0.01);
+    gain.gain.setValueAtTime(0.06, t + 0.24);
+    gain.gain.linearRampToValueAtTime(0, t + 0.25);
     osc.connect(gain).connect(ac.destination);
-    osc.start();
-    osc.stop(ac.currentTime + 0.3);
+    osc.start(t);
+    osc.stop(t + 0.26);
+    return new Promise((resolve) => {
+        osc.onended = () => resolve();
+    });
 }
 
-const queue: { speaker: Speaker; text: string }[] = [];
-let playing: HTMLAudioElement | null = null;
-let onSpeaking: ((speaker: Speaker | null) => void) | null = null;
+// One radio channel: agents queue for it and speak strictly one at a time.
+type Queued = { speaker: Speaker; text: string; clip: Promise<Blob | null> };
 
-export function onSpeakerChange(fn: (speaker: Speaker | null) => void) {
-    onSpeaking = fn;
+const queue: Queued[] = [];
+let busy = false;
+let generation = 0;
+let current: HTMLAudioElement | null = null;
+let listener: ((line: Line | null) => void) | null = null;
+
+export function onSpeakerChange(fn: (line: Line | null) => void) {
+    listener = fn;
 }
 
-async function checkVoice() {
+/** Whether voices can play at all (an ElevenLabs key is configured). */
+export async function voiceAvailable() {
     if (voiceEnabled !== null) {
         return voiceEnabled;
     }
@@ -91,52 +159,94 @@ async function checkVoice() {
     return voiceEnabled;
 }
 
+function fetchClip(speaker: Speaker, text: string): Promise<Blob | null> {
+    return fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ speaker, text }),
+    })
+        .then((res) => (res.ok ? res.blob() : null))
+        .catch(() => null);
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function playNext() {
-    if (playing || muted) {
+    if (busy || muted) {
         return;
     }
     const next = queue.shift();
     if (!next) {
-        onSpeaking?.(null);
+        onAir = false;
+        listener?.(null);
         return;
     }
 
+    // Claim the line before anything async, so two finishing agents can never talk over each other.
+    busy = true;
+    const gen = generation;
+
     try {
-        const res = await fetch("/api/tts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(next),
-        });
-        if (!res.ok) {
-            throw new Error(String(res.status));
+        const blob = await next.clip;
+        if (gen !== generation) {
+            return;
         }
-        const url = URL.createObjectURL(await res.blob());
+        if (!blob) {
+            listener?.({ speaker: next.speaker, text: next.text, durationMs: 0 });
+            return;
+        }
+
+        const url = URL.createObjectURL(blob);
         const el = new Audio(url);
-        playing = el;
-        onSpeaking?.(next.speaker);
-        el.onended = el.onerror = () => {
+        current = el;
+        onAir = true;
+        await Promise.all([quindar(true), sfx("keyUp", 0.35)]);
+        if (gen !== generation) {
             URL.revokeObjectURL(url);
-            playing = null;
+            return;
+        }
+
+        await new Promise<void>((resolve) => {
+            el.onended = () => resolve();
+            el.onerror = () => resolve();
+            el.play()
+                .then(() => {
+                    const durationMs = Number.isFinite(el.duration) ? el.duration * 1000 : next.text.length * 65;
+                    listener?.({ speaker: next.speaker, text: next.text, durationMs });
+                })
+                .catch(() => resolve());
+        });
+        URL.revokeObjectURL(url);
+        current = null;
+        if (gen !== generation) {
+            return;
+        }
+
+        await Promise.all([sfx("keyDown", 0.35), quindar(false)]);
+        await pause(400);
+    } finally {
+        if (gen === generation) {
+            busy = false;
             void playNext();
-        };
-        await el.play();
-    } catch {
-        playing = null;
-        void playNext();
+        }
     }
 }
 
+/** Queues a line. Its audio is fetched straight away so the next speaker starts without dead air. */
 export async function speak(speaker: Speaker, text: string) {
-    if (muted || !(await checkVoice())) {
+    if (muted || !text.trim() || !(await voiceAvailable())) {
         return;
     }
-    queue.push({ speaker, text });
+    queue.push({ speaker, text, clip: fetchClip(speaker, text) });
     void playNext();
 }
 
 export function stopVoices() {
+    generation++;
     queue.length = 0;
-    playing?.pause();
-    playing = null;
-    onSpeaking?.(null);
+    current?.pause();
+    current = null;
+    busy = false;
+    onAir = false;
+    listener?.(null);
 }
