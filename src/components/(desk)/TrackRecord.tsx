@@ -76,7 +76,8 @@ export default function ({ onClose }: { onClose: () => void }) {
                         <p className="text-dim max-w-[48rem] leading-relaxed">
                             Each analyst gives a probability in the words of the UK intelligence yardstick. If those words mean anything, a claim called
                             &ldquo;highly likely&rdquo; false should turn out false 80 to 90% of the time. The bracket shows the band the word promises;
-                            the bar shows how often it was right.
+                            the bar shows how often it was right. Every analyst's forecast on every case counts, so there are{" "}
+                            {record.calibration.reduce((n, c) => n + c.n, 0)} here.
                         </p>
                         <ul className="flex flex-col gap-[.5rem]">
                             {record.calibration
@@ -112,7 +113,7 @@ export default function ({ onClose }: { onClose: () => void }) {
                                 <tr className="text-dim text-left">
                                     <th className="font-normal py-[.25rem]">Analyst</th>
                                     <th className="font-normal">Correct</th>
-                                    <th className="font-normal">Unsure</th>
+                                    <th className="font-normal">Unsure (not counted as correct)</th>
                                     <th className="font-normal">Brier</th>
                                 </tr>
                             </thead>
@@ -139,14 +140,15 @@ export default function ({ onClose }: { onClose: () => void }) {
                         <h3 className="font-type text-[1.35rem] glow">The cases</h3>
                         <ol className="flex flex-col">
                             {record.cases.map((c) => (
-                                <li key={c.id} className="grid grid-cols-[1fr_5rem_6rem] gap-[1rem] py-[.4rem] border-b-[1px] border-burn text-[.875rem]">
+                                <li key={c.id} className="grid grid-cols-[1fr_5rem_10rem] gap-[1rem] py-[.4rem] border-b-[1px] border-burn text-[.875rem]">
                                     <span>
                                         {c.title}
                                         {c.injection && <span className="text-ink"> · tried to brief the AI</span>}
                                     </span>
                                     <span className="text-dim">{c.truth === "hostile" ? "false" : "true"}</span>
                                     <span className={twMerge("tabular-nums", c.call !== c.truth && "text-ink")}>
-                                        {c.deskScore}% {c.call === c.truth ? "right" : c.call === "referred" ? "referred" : "wrong"}
+                                        {c.call === c.truth ? "correct" : c.call === "referred" ? "referred" : "wrong"}
+                                        <span className="text-dim"> · desk said {c.deskScore}% false</span>
                                     </span>
                                 </li>
                             ))}

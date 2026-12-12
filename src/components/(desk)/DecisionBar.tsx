@@ -8,6 +8,13 @@ import { deskLeaning } from "@/lib/desk";
 import { DECISION_LABEL } from "@/lib/project";
 import type { AnalystDecision, YardstickTerm } from "@/lib/types";
 
+const ADVICE = {
+    FORGERY: "Don't share it. If you already have, a short correction helps more than deleting quietly.",
+    AUTHENTIC: "It checks out against reliable sources. Share the source along with the claim.",
+    UNDECIDED: "Unverified. Hold off sharing until a reliable source confirms it.",
+} as const;
+
+
 export default function ({
     desk,
     ready,
@@ -38,7 +45,7 @@ export default function ({
     return (
         <section
             aria-label="Desk assessment and your decision"
-            className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-[1.25rem] items-end border-t-[1px] border-burn pt-[1.25rem]"
+            className="sticky bottom-0 z-[5] grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-[1.25rem] items-end border-t-[1px] border-burn pt-[1.25rem] pb-[.25rem] bg-void"
         >
             <div className="flex flex-col gap-[.5rem]">
                 <p className="text-[.8125rem] text-dim">
@@ -50,6 +57,7 @@ export default function ({
                     {desk ? `It is ${desk.term.toLowerCase()} this claim is false or misleading.` : "Awaiting reports."}
                 </p>
                 <YardstickBar score={desk?.score ?? null} />
+                {desk && <p className="text-[1rem] leading-snug text-pretty">{ADVICE[leaning]}</p>}
             </div>
 
             {pending ? (
@@ -86,7 +94,9 @@ export default function ({
                 </form>
             ) : (
                 <div className="flex flex-col gap-[.5rem]">
-                    <p className="text-[.8125rem] text-dim">{ready ? "Your call, analyst." : "You can decide now or wait for every report."}</p>
+                    <p className={twMerge("text-[.8125rem] text-dim", ready && "glow text-[1rem] animate-pulse")}>
+                        {ready ? "Your call, analyst. The desk only advises." : "You can decide now or wait for every report."}
+                    </p>
                     <div className="grid grid-cols-3 gap-[.5rem]">
                         <ButtonBase
                             disabled={!desk}

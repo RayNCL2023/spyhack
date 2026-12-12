@@ -5,6 +5,7 @@ import ButtonBase from "@/components/(buttons)/ButtonBase";
 import CrtScreen from "@/components/(crt)/CrtScreen";
 import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
 import AgentFile from "@/components/(desk)/AgentFile";
+import InjectionFlash from "@/components/(desk)/InjectionFlash";
 import TrackRecord from "@/components/(desk)/TrackRecord";
 import Boot from "@/components/(desk)/Boot";
 import CaseLog from "@/components/(desk)/CaseLog";
@@ -63,6 +64,7 @@ export default function () {
     const [voiceOn, setVoiceOn] = useState(false);
     const [openId, setOpenId] = useState<AgentId | null>(null);
     const [showRecord, setShowRecord] = useState(false);
+    const [flash, setFlash] = useState(false);
     const [muted, setMutedState] = useState(false);
     const [stamp, setStamp] = useState<{ decision: AnalystDecision; caseId: string } | null>(null);
     const [cases, setCases] = useState<CaseFile[]>([]);
@@ -184,6 +186,7 @@ export default function () {
             }
             void sfx("intercept", 0.5);
             setIntercept(data.intercept);
+            setFlash(Boolean(data.intercept.injection));
             setPreview(previewUrl);
             void investigate(data.intercept);
         } catch (error) {
@@ -319,6 +322,7 @@ export default function () {
                     onClose={() => setOpenId(null)}
                 />
             )}
+            {flash && intercept?.injection && <InjectionFlash injection={intercept.injection} onDone={() => setFlash(false)} />}
             {showRecord && <TrackRecord onClose={() => setShowRecord(false)} />}
             {showCases && <CaseLog cases={cases} onClose={() => setShowCases(false)} />}
         </CrtScreen>
