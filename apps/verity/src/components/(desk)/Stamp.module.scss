@@ -1,0 +1,60 @@
+.overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(0 0 0 / 0.55);
+    animation: dim-in 200ms ease-out both;
+    cursor: pointer;
+}
+
+.stamp {
+    padding: 1rem 2.5rem;
+    border: 0.45rem double currentColor;
+    font-family: var(--font-special-elite), serif;
+    font-size: clamp(3rem, 11vw, 9rem);
+    line-height: 1;
+    letter-spacing: 0.08em;
+    transform: rotate(-9deg);
+    mix-blend-mode: screen;
+    // Uneven ink: a mask of noise so the stamp looks pressed, not printed
+    mask-image: repeating-radial-gradient(circle at 30% 40%, #000 0 0.35rem, rgb(0 0 0 / 0.8) 0.4rem 0.55rem);
+    animation: slam 320ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.forgery {
+    color: var(--color-ink);
+    text-shadow: 0 0 1.5rem rgb(200 32 47 / 0.5);
+}
+
+.authentic,
+.referred {
+    color: var(--color-phosphor);
+    text-shadow: 0 0 1.5rem rgb(255 183 77 / 0.45);
+}
+
+.caption {
+    position: absolute;
+    bottom: 12%;
+    font-size: 0.9375rem;
+    color: var(--color-dim);
+}
+
+@keyframes slam {
+    0% {
+        transform: rotate(-9deg) scale(2.4);
+        opacity: 0;
+    }
+    100% {
+        transform: rotate(-9deg) scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes dim-in {
+    from {
+        background: rgb(0 0 0 / 0);
+    }
+}
