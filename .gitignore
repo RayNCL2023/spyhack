@@ -1,0 +1,18 @@
+# The old standalone checkouts, kept until the monorepo is verified
+/dead-drop/
+/verity/
+/registry/
+
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+.env
+.DS_Store
+*.log
+
+/submission/
+/voice-samples/
+/.claude/
