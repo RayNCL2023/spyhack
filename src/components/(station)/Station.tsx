@@ -77,10 +77,12 @@ export default function () {
     const [released, setReleased] = useState(false);
     const [speaking, setSpeaking] = useState<string | null>(null);
     const [muted, setMutedState] = useState(false);
+    const [hasDemo, setHasDemo] = useState(false);
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => {
         setBooted(sessionStorage.getItem("registry:booted") === "1");
+        setHasDemo(Boolean(localStorage.getItem("registry:demo")));
         setRef(reference());
         onSpeakerChange((line) => setSpeaking(line?.speaker ?? null));
     }, []);
@@ -94,6 +96,37 @@ export default function () {
         setOfficers((prev) => ({ ...prev, [id]: { ...prev[id], ...(typeof change === "function" ? change(prev[id]) : change) } }));
 
     const busy = Object.values(officers).some((o) => o.status === "working");
+
+    // Demo snapshot: a finished run, saved in this browser and restored in one click.
+    const saveDemo = () => {
+        localStorage.setItem(
+            "registry:demo",
+            JSON.stringify({ view, reached, requirement, officers, focus, sources, gaps, analysis, challenge, briefing, stale, ref }),
+        );
+        setHasDemo(true);
+    };
+    const loadDemo = () => {
+        const saved = localStorage.getItem("registry:demo");
+        if (!saved) {
+            return;
+        }
+        const snap = JSON.parse(saved);
+        abort.current?.abort();
+        stopVoices();
+        setView(snap.view);
+        setReached(snap.reached);
+        setRequirement(snap.requirement);
+        setOfficers(snap.officers);
+        setFocus(snap.focus);
+        setSources(snap.sources);
+        setGaps(snap.gaps);
+        setAnalysis(snap.analysis);
+        setChallenge(snap.challenge);
+        setBriefing(snap.briefing);
+        setStale(snap.stale);
+        setRef(snap.ref);
+        setReleased(false);
+    };
 
     async function run<T>(id: AgentId, stage: "collect" | "analyse" | "challenge" | "brief", payload: Parameters<typeof streamStage>[1]) {
         const controller = new AbortController();
@@ -340,7 +373,27 @@ export default function () {
                 </div>
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem]">
                     <span className="text-dim text-[.875rem] tabular-nums">Ref {ref}</span>
+                    <ButtonBase
+                        onClick={() => {
+                            sessionStorage.removeItem("registry:booted");
+                            setBooted(false);
+                        }}
+                        className="text-[.8125rem]"
+                        title="Replay the power-on intro. The case on the desk is kept."
+                    >
+                        Power off
+                    </ButtonBase>
                     <RadioMic onCommand={onVoice} enabled={booted} />
+                    {briefing && !busy && (
+                        <ButtonBase onClick={saveDemo} className="text-[.8125rem]" title="Keep this finished run to restore later">
+                            Save as demo
+                        </ButtonBase>
+                    )}
+                    {hasDemo && (
+                        <ButtonBase onClick={loadDemo} className="text-[.8125rem]" title="Restore the saved finished run">
+                            Demo case
+                        </ButtonBase>
+                    )}
                     <NcscBrief challenge="Intelligence Evolved" problems={NCSC} />
                     <ButtonBase
                         onClick={() => {
