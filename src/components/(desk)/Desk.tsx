@@ -98,10 +98,12 @@ export default function () {
     const [cases, setCases] = useState<CaseFile[]>([]);
     const [showCases, setShowCases] = useState(false);
     const [exchanges, setExchanges] = useState<Partial<Record<AgentId, Exchange[]>>>({});
+    const [hasDemo, setHasDemo] = useState(false);
     const abort = useRef<AbortController | null>(null);
 
     useEffect(() => {
         setBooted(sessionStorage.getItem("verity:booted") === "1");
+        setHasDemo(Boolean(localStorage.getItem("verity:demo")));
         setCases(JSON.parse(localStorage.getItem(STORE) ?? "[]") as CaseFile[]);
         void voiceAvailable().then(setVoiceOn);
         onSpeakerChange((next) => {
@@ -295,6 +297,32 @@ export default function () {
         }
     };
 
+    // Demo snapshot: a finished case, saved in this browser and restored in one click.
+    const DEMO = "verity:demo";
+    const saveDemo = () => {
+        if (!intercept) {
+            return;
+        }
+        localStorage.setItem(DEMO, JSON.stringify({ intercept, agents, exchanges }));
+        setHasDemo(true);
+    };
+    const loadDemo = () => {
+        const saved = localStorage.getItem(DEMO);
+        if (!saved) {
+            return;
+        }
+        const snap = JSON.parse(saved) as { intercept: Intercept; agents: typeof agents; exchanges: typeof exchanges };
+        abort.current?.abort();
+        stopVoices();
+        setFlash(false);
+        setStamp(null);
+        setPreview(undefined);
+        setIntercept(snap.intercept);
+        setAgents(snap.agents);
+        setExchanges(snap.exchanges ?? {});
+        setHeard(new Set(AGENTS.map((a) => a.id)));
+    };
+
     // Cross-examination: the officer questions one analyst about its report before deciding.
     const askAgent = async (id: AgentId, question: string) => {
         if (!intercept) {
@@ -429,7 +457,27 @@ export default function () {
                 </div>
                 <div className="flex flex-row flex-wrap items-center gap-[.75rem] text-[.875rem]">
                     <Clock />
+                    <ButtonBase
+                        onClick={() => {
+                            sessionStorage.removeItem("verity:booted");
+                            setBooted(false);
+                        }}
+                        className="text-[.8125rem]"
+                        title="Replay the power-on intro. The case on the desk is kept."
+                    >
+                        Power off
+                    </ButtonBase>
                     <RadioMic onCommand={onVoice} enabled={booted} />
+                    {intercept && allDone && reporting > 0 && (
+                        <ButtonBase onClick={saveDemo} className="text-[.8125rem]" title="Keep this finished case to restore later">
+                            Save as demo
+                        </ButtonBase>
+                    )}
+                    {hasDemo && (
+                        <ButtonBase onClick={loadDemo} className="text-[.8125rem]" title="Restore the saved finished case">
+                            Demo case
+                        </ButtonBase>
+                    )}
                     <NcscBrief challenge="No Time to Lie" problems={NCSC} />
                     <ButtonBase onClick={toggleMute} aria-pressed={!muted} className="text-[.8125rem]">
                         Sound {muted ? "off" : "on"}
