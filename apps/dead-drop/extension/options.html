@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en-GB">
+    <head>
+        <meta charset="utf-8" />
+        <title>Dead Drop settings</title>
+        <style>
+            body { background: #000; color: #e4ebe1; font: 1rem/1.5 ui-monospace, monospace; padding: 1.5rem; }
+            input { width: 22rem; padding: 0.5rem; background: #000; color: #e4ebe1; border: 1px solid #8c948a; font: inherit; }
+            button { margin-left: 0.5rem; padding: 0.5rem 1rem; background: #000; color: #e4ebe1; border: 1px solid #e4ebe1; font: inherit; cursor: pointer; }
+            p { color: #8c948a; }
+        </style>
+    </head>
+    <body>
+        <label for="desk">Desk address</label><br />
+        <input id="desk" type="url" placeholder="http://localhost:3000" />
+        <button id="save">Save</button>
+        <p id="status">Where the Dead Drop desk is running.</p>
+        <script src="options.js"></script>
+    </body>
+</html>

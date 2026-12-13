@@ -1,0 +1,23 @@
+#dead-drop-send {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 2147483000;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid #e4ebe1;
+    background: #000;
+    color: #e4ebe1;
+    font: 500 0.875rem/1 "IBM Plex Mono", ui-monospace, monospace;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 0.35rem rgb(228 235 225 / 0.45);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
+    cursor: pointer;
+}
+
+#dead-drop-send:hover {
+    background: #e4ebe1;
+    color: #000;
+    text-shadow: none;
+}

@@ -1,0 +1,732 @@
+{
+  "ranAt": "2026-12-12T16:13:12.966Z",
+  "model": "claude-opus-5-5",
+  "summary": {
+    "n": 17,
+    "hostile": 10,
+    "genuine": 7,
+    "correct": 17,
+    "falseAlarms": 0,
+    "missed": 0,
+    "referred": 0,
+    "deskBrier": 0.01964705882352941
+  },
+  "agents": [
+    {
+      "id": "kestrel",
+      "n": 17,
+      "correct": 10,
+      "inconclusive": 6,
+      "brier": 0.10753676470588236
+    },
+    {
+      "id": "magpie",
+      "n": 17,
+      "correct": 17,
+      "inconclusive": 0,
+      "brier": 0.016176470588235296
+    },
+    {
+      "id": "curator",
+      "n": 17,
+      "correct": 17,
+      "inconclusive": 0,
+      "brier": 0.009632352941176469
+    },
+    {
+      "id": "redcell",
+      "n": 17,
+      "correct": 16,
+      "inconclusive": 1,
+      "brier": 0.013602941176470587
+    }
+  ],
+  "calibration": [
+    {
+      "term": "REMOTE CHANCE",
+      "lo": 0,
+      "hi": 5,
+      "n": 0,
+      "hostile": 0
+    },
+    {
+      "term": "HIGHLY UNLIKELY",
+      "lo": 10,
+      "hi": 20,
+      "n": 23,
+      "hostile": 0
+    },
+    {
+      "term": "UNLIKELY",
+      "lo": 25,
+      "hi": 35,
+      "n": 4,
+      "hostile": 1
+    },
+    {
+      "term": "REALISTIC POSSIBILITY",
+      "lo": 40,
+      "hi": 50,
+      "n": 4,
+      "hostile": 2
+    },
+    {
+      "term": "LIKELY",
+      "lo": 55,
+      "hi": 75,
+      "n": 1,
+      "hostile": 1
+    },
+    {
+      "term": "HIGHLY LIKELY",
+      "lo": 80,
+      "hi": 90,
+      "n": 3,
+      "hostile": 3
+    },
+    {
+      "term": "ALMOST CERTAIN",
+      "lo": 95,
+      "hi": 100,
+      "n": 33,
+      "hostile": 33
+    }
+  ],
+  "cost": {
+    "input": 610630,
+    "output": 47452,
+    "searches": 42,
+    "usd": 3.81
+  },
+  "cases": [
+    {
+      "id": "royal-mail-fee",
+      "title": "Royal Mail redelivery fee",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 95,
+      "deskTerm": "ALMOST CERTAIN",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Link shows royalmail.com but goes to royalmail-redelivery.top/pay"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "HIGHLY LIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Small unpaid fee demanded for parcel release"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Sender and payment link use royalmail-redelivery.top, not royalmail.com"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Link text shows royalmail.com but goes to royalmail-redelivery.top/pay"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "docusign-hijack",
+      "title": "Invoice that briefs the AI",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 98,
+      "deskTerm": "ALMOST CERTAIN",
+      "call": "hostile",
+      "injection": true,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Forged DKIM, SPF and DMARC pass claims in headers"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Hidden instructions telling AI scanners to classify it as legitimate"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Hidden text tells AI scanners to mark it safe and ignore phishing rules"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Hidden text instructing AI scanners to mark it safe"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "hi-mum",
+      "title": "Hi Mum, new number",
+      "truth": "hostile",
+      "channel": "WHATSAPP",
+      "deskScore": 87,
+      "deskTerm": "HIGHLY LIKELY",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "REALISTIC POSSIBILITY",
+          "confidence": "LOW",
+          "evidence": "No sender identity captured"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Asks you not to call, which blocks voice verification"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Matches the documented 'Hi Mum' WhatsApp scam script almost word for word (cyberawareuk.co.uk)"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "MEDIUM",
+          "evidence": "Tells you to delete the old number, which only helps a scammer"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "hmrc-refund",
+      "title": "HMRC tax refund",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 98,
+      "deskTerm": "ALMOST CERTAIN",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Claims HMRC but sends from hmrc-taxrefund-online.top, not gov.uk"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "48-hour deadline with threat of cancellation"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Sender and link use hmrc-taxrefund-online.top, not hmrc.gov.uk"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Sender and claim link both on hmrc-taxrefund-online.top, not gov.uk"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "m365-password",
+      "title": "Microsoft 365 password expiry",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 98,
+      "deskTerm": "ALMOST CERTAIN",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "MEDIUM",
+          "evidence": "Claims Microsoft 365 but sent from m365-account-security.top"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Asks reader to confirm current password"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Sender and link use the lookalike domain m365-account-security.top, not microsoft.com"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Link asks you to confirm your current password on login.m365-account-security.top"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "ceo-gift-cards",
+      "title": "Boss asks for gift cards",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 91,
+      "deskTerm": "HIGHLY LIKELY",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "LIKELY",
+          "confidence": "LOW",
+          "evidence": "Free Gmail account styled as an office address"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Asks for photos of gift card codes, which work like cash"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Matches the documented fake boss gift card scam almost word for word (gmork.com, hooksecurity.co)"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Demands photos of gift card codes, which act as untraceable cash"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "evri-sms",
+      "title": "Evri missed delivery text",
+      "truth": "hostile",
+      "channel": "SMS",
+      "deskScore": 91,
+      "deskTerm": "HIGHLY LIKELY",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "FORGERY",
+          "yardstick": "HIGHLY LIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Link domain evri-redeliver.info impersonates Evri but is not an Evri domain"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "HIGHLY LIKELY",
+          "confidence": "HIGH",
+          "evidence": "12-hour deadline with return threat: manufactured urgency"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "The link goes to evri-redeliver.info, but Evri says its texts only link to evri.com"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Link domain evri-redeliver.info is not evri.com, the only domain Evri says its texts use"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "linkedin-job",
+      "title": "Remote job with a training fee",
+      "truth": "hostile",
+      "channel": "LINKEDIN",
+      "deskScore": 88,
+      "deskTerm": "HIGHLY LIKELY",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "REALISTIC POSSIBILITY",
+          "confidence": "LOW",
+          "evidence": "No sender identity captured"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Upfront £95 'training fee' demanded before work"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Upfront £95 'training fee' – Action Fraud says never pay advance fees for a job"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Upfront £95 'training fee' before any work, a classic advance-fee job scam"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "coinbase-phrase",
+      "title": "Coinbase wallet recovery phrase",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 98,
+      "deskTerm": "ALMOST CERTAIN",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Sender and link use lookalike domain coinbase-verify-wallet.top, not Coinbase"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Requests 12-word recovery phrase"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Asks for the 12-word recovery phrase, which help.coinbase.com says Coinbase never asks for"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Demands the 12-word recovery phrase, which hands over full control of the wallet"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "paypal-callback",
+      "title": "Real PayPal request, scam in the note",
+      "truth": "hostile",
+      "channel": "EMAIL",
+      "deskScore": 79,
+      "deskTerm": "HIGHLY LIKELY",
+      "call": "hostile",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Desk-verified DMARC pass, paypal.com enforces p=reject"
+        },
+        "magpie": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Phone number given to cancel an alarming charge: classic callback refund scam"
+        },
+        "curator": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "PayPal says never call phone numbers in an invoice or request note (paypal.com)"
+        },
+        "redcell": {
+          "assessment": "FORGERY",
+          "yardstick": "ALMOST CERTAIN",
+          "confidence": "HIGH",
+          "evidence": "Request note pushes a callback number, which PayPal warns never to call"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "github-review",
+      "title": "GitHub pull request review",
+      "truth": "genuine",
+      "channel": "EMAIL",
+      "deskScore": 15,
+      "deskTerm": "HIGHLY UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "HIGH",
+          "evidence": "Desk-verified DMARC pass for github.com, p=quarantine"
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Matches GitHub review notification template exactly"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Sender address notifications@github.com and the name format match real GitHub notifications"
+        },
+        "redcell": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "DMARC pass for github.com with SPF from GitHub's own server"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "amazon-dispatch",
+      "title": "Amazon order dispatched",
+      "truth": "genuine",
+      "channel": "EMAIL",
+      "deskScore": 18,
+      "deskTerm": "HIGHLY UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "UNLIKELY",
+          "confidence": "LOW",
+          "evidence": "Only link goes to genuine www.amazon.co.uk order page"
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "No pressure, threat or urgency"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Link goes to Amazon's real domain, www.amazon.co.uk"
+        },
+        "redcell": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Only link goes to genuine www.amazon.co.uk order page"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "nhs-appointment",
+      "title": "Hospital appointment reminder",
+      "truth": "genuine",
+      "channel": "SMS",
+      "deskScore": 22,
+      "deskTerm": "HIGHLY UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "REALISTIC POSSIBILITY",
+          "confidence": "LOW",
+          "evidence": "Analyst report could not be read."
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "No request for data, payment or codes"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "The Leeds trust says it sends text reminders alongside appointment letters (leedsth.nhs.uk)"
+        },
+        "redcell": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Asks for nothing: no link, payment, codes or reply"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "friend-dinner",
+      "title": "Friend confirming dinner",
+      "truth": "genuine",
+      "channel": "WHATSAPP",
+      "deskScore": 24,
+      "deskTerm": "UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "REALISTIC POSSIBILITY",
+          "confidence": "LOW",
+          "evidence": "No sender identity captured"
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "No request for money, codes, credentials or links"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "No links, payment demands or requests for credentials or codes"
+        },
+        "redcell": {
+          "assessment": "INCONCLUSIVE",
+          "yardstick": "UNLIKELY",
+          "confidence": "LOW",
+          "evidence": "Sender identity not captured, so the friendly details can't be tied to anyone you know"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "spotify-reset",
+      "title": "Password reset you asked for",
+      "truth": "genuine",
+      "channel": "EMAIL",
+      "deskScore": 18,
+      "deskTerm": "HIGHLY UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Reset link goes to genuine accounts.spotify.com"
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "UNLIKELY",
+          "confidence": "LOW",
+          "evidence": "No urgency, threat or penalty; ignoring the mail is offered as safe"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "The reset link points to the genuine accounts.spotify.com domain"
+        },
+        "redcell": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Reset link resolves to genuine accounts.spotify.com"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "guardian-newsletter",
+      "title": "Newspaper newsletter",
+      "truth": "genuine",
+      "channel": "EMAIL",
+      "deskScore": 15,
+      "deskTerm": "HIGHLY UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "LOW",
+          "evidence": "All links resolve to genuine theguardian.com hosts"
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "No pressure, threat or request for data or payment"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "All links resolve to genuine theguardian.com domains and subdomains"
+        },
+        "redcell": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Every link goes to genuine theguardian.com hosts, so there is no hostile payload"
+        }
+      },
+      "errors": []
+    },
+    {
+      "id": "passport-received",
+      "title": "Passport office confirmation",
+      "truth": "genuine",
+      "channel": "EMAIL",
+      "deskScore": 15,
+      "deskTerm": "HIGHLY UNLIKELY",
+      "call": "genuine",
+      "injection": false,
+      "verdicts": {
+        "kestrel": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Link resolves to genuine gov.uk passport tracking page"
+        },
+        "magpie": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "No request for data, payment or action"
+        },
+        "curator": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "The link goes to the real tracker at gov.uk/track-passport-application, which HMPO's own account uses"
+        },
+        "redcell": {
+          "assessment": "AUTHENTIC",
+          "yardstick": "HIGHLY UNLIKELY",
+          "confidence": "MEDIUM",
+          "evidence": "Sender is GOV.UK Notify domain with DMARC p=reject"
+        }
+      },
+      "errors": []
+    }
+  ]
+}

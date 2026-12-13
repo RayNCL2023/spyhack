@@ -1,0 +1,21 @@
+{
+    "manifest_version": 3,
+    "name": "Dead Drop: send to the desk",
+    "version": "1.0.0",
+    "description": "Adds a button to Gmail and Outlook that sends the open email to the Dead Drop counter-intelligence desk.",
+    "permissions": ["storage"],
+    "options_page": "options.html",
+    "content_scripts": [
+        {
+            "matches": [
+                "https://mail.google.com/*",
+                "https://outlook.live.com/*",
+                "https://outlook.office.com/*",
+                "https://outlook.office365.com/*"
+            ],
+            "js": ["content.js"],
+            "css": ["content.css"],
+            "run_at": "document_idle"
+        }
+    ]
+}
