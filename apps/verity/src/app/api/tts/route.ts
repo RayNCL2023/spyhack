@@ -1,4 +1,4 @@
-import { hasElevenLabs, synthesise, type Speaker } from "@/lib/elevenlabs";
+import { hasElevenLabs, synthesise, type Speaker } from "@engine/lib/elevenlabs";
 
 const SPEAKERS: Speaker[] = ["lantern", "echo", "tracer", "redcell", "handler"];
 

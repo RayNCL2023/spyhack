@@ -1,0 +1,11 @@
+{
+  "name": "@spyhack/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared by the three desks: radio audio and voices, push-to-talk, prompt-injection scan, Claude client, CRT and button components.",
+  "peerDependencies": {
+    "react": "19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

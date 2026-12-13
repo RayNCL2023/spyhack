@@ -1,8 +1,8 @@
 import PostalMime from "postal-mime";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { claude, FALLBACK, MODEL } from "./claude";
-import { transcribe } from "./elevenlabs";
+import { claude, FALLBACK, MODEL } from "@engine/lib/claude";
+import { transcribe } from "@engine/lib/elevenlabs";
 import type {
     Intercept,
     InterceptChannel,

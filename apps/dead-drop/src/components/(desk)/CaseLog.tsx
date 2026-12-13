@@ -1,6 +1,6 @@
 "use client";
 
-import ButtonBase from "@/components/(buttons)/ButtonBase";
+import ButtonBase from "@engine/components/ButtonBase";
 import type { CaseFile } from "@/lib/types";
 
 export default function ({ cases, onClose }: { cases: CaseFile[]; onClose: () => void }) {

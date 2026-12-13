@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/engine/src";
 
 @theme inline {
     --color-void: #000000;

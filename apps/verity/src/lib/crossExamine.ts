@@ -1,5 +1,5 @@
 import { nearestTerm, parseLoose, VerdictSchema } from "./agentRunner";
-import { claude, FALLBACK, MODEL } from "./claude";
+import { claude, FALLBACK, MODEL } from "@engine/lib/claude";
 import { buildSpec } from "./roster";
 import { YARDSTICK, type AgentId, type Intercept, type Verdict } from "./types";
 

@@ -1,19 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
-import NcscBrief, { type Problem } from "@/components/(station)/NcscBrief";
-import ButtonPrimary from "@/components/(buttons)/ButtonPrimary";
-import CrtScreen from "@/components/(crt)/CrtScreen";
+import ButtonBase from "@engine/components/ButtonBase";
+import NcscBrief, { type Problem } from "@engine/components/NcscBrief";
+import ButtonPrimary from "@engine/components/ButtonPrimary";
+import CrtScreen from "@engine/components/CrtScreen";
 import AchMatrix from "@/components/(station)/AchMatrix";
-import Boot from "@/components/(station)/Boot";
+import Boot from "@engine/components/Boot";
 import CycleRail from "@/components/(station)/CycleRail";
 import Dossier from "@/components/(station)/Dossier";
 import OfficerPanel, { type OfficerState } from "@/components/(station)/OfficerPanel";
-import RadioMic from "@/components/(station)/RadioMic";
+import RadioMic from "@engine/components/RadioMic";
 import SourceRegister from "@/components/(station)/SourceRegister";
 import Stamp from "@/components/(station)/Stamp";
-import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick } from "@/lib/audio";
+import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick } from "@engine/lib/audio";
 import { CYCLE, OFFICERS, SAMPLE_REQUIREMENTS, type CycleKey } from "@/lib/officers";
 import { parseCommand } from "@/lib/commands";
 import { streamStage } from "@/lib/streamStage";

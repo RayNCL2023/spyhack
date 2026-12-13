@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { claude, FALLBACK, MODEL } from "./claude";
+import { claude, FALLBACK, MODEL } from "@engine/lib/claude";
 import { YARDSTICK, type AgentEvent, type Verdict } from "./types";
 
 export type AgentSpec = {

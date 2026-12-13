@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
+import ButtonBase from "@engine/components/ButtonBase";
 import YardstickBar from "@/components/(desk)/YardstickBar";
 import { deskLeaning } from "@/lib/desk";
 import type { AnalystDecision, YardstickTerm } from "@/lib/types";

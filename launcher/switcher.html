@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpyHack desks</title>
+<style>
+    html, body { margin: 0; height: 100%; background: #000; color: #e4ebe1; font: 15px/1.4 "Courier New", ui-monospace, monospace; }
+    body { display: flex; flex-direction: column; }
+    nav { display: flex; align-items: stretch; gap: 0; border-bottom: 1px solid #262a25; }
+    nav button {
+        flex: 1; padding: .7rem 1rem; background: none; border: 0; border-right: 1px solid #262a25;
+        color: var(--c); opacity: .45; font: inherit; letter-spacing: .12em; cursor: pointer; text-align: left;
+    }
+    nav button:last-of-type { border-right: 0; }
+    nav button[aria-selected="true"] { opacity: 1; box-shadow: inset 0 -2px 0 var(--c); text-shadow: 0 0 8px var(--c); }
+    nav button:focus-visible { outline: 1px solid var(--c); outline-offset: -4px; }
+    nav small { display: block; letter-spacing: 0; opacity: .7; font-size: .8rem; }
+    main { flex: 1; position: relative; }
+    iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
+    iframe.on { visibility: visible; }
+</style>
+</head>
+<body>
+<nav role="tablist" aria-label="Desks"></nav>
+<main></main>
+<script>
+    const DESKS = __DESKS__;
+    const COLOURS = { "dead-drop": "#e4ebe1", verity: "#ffb74d", registry: "#9df2b4" };
+    const TAGS = { "dead-drop": "Phishing, scams, impersonation", verity: "Disinformation and claims", registry: "The intelligence cycle" };
+    const nav = document.querySelector("nav");
+    const main = document.querySelector("main");
+
+    const frames = DESKS.map((d, i) => {
+        const tab = document.createElement("button");
+        tab.role = "tab";
+        tab.style.setProperty("--c", COLOURS[d.id]);
+        tab.innerHTML = `${i + 1} · ${d.name}<small>${TAGS[d.id]}</small>`;
+        tab.onclick = () => show(i);
+        nav.append(tab);
+
+        const frame = document.createElement("iframe");
+        frame.src = `http://localhost:${d.port}/`;
+        frame.title = d.name;
+        // Push-to-talk needs the microphone; voices and the stamp need autoplay after the first key.
+        frame.allow = "microphone; autoplay; clipboard-read; clipboard-write; fullscreen";
+        main.append(frame);
+        return { tab, frame };
+    });
+
+    function show(i) {
+        frames.forEach(({ tab, frame }, j) => {
+            tab.setAttribute("aria-selected", String(i === j));
+            frame.classList.toggle("on", i === j);
+        });
+        // Hand the keyboard to the desk, so Space talks to it straight away.
+        frames[i].frame.focus();
+        history.replaceState(null, "", `#${DESKS[i].id}`);
+    }
+
+    // Ctrl+1/2/3 switches while the switcher itself has focus.
+    addEventListener("keydown", (e) => {
+        const n = Number(e.key);
+        if (e.ctrlKey && n >= 1 && n <= DESKS.length) {
+            e.preventDefault();
+            show(n - 1);
+        }
+    });
+
+    show(Math.max(0, DESKS.findIndex((d) => `#${d.id}` === location.hash)));
+</script>
+</body>
+</html>

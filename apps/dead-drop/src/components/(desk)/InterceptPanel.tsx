@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
-import ButtonPrimary from "@/components/(buttons)/ButtonPrimary";
+import ButtonBase from "@engine/components/ButtonBase";
+import ButtonPrimary from "@engine/components/ButtonPrimary";
 import Verification from "@/components/(desk)/Verification";
 import { SAMPLES } from "@/lib/samples";
 import type { Intercept } from "@/lib/types";

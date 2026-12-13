@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { twMerge } from "tailwind-merge";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
+import ButtonBase from "@engine/components/ButtonBase";
 import type { AgentState } from "@/components/(desk)/AgentCard";
 import DitherPortrait from "@/components/(desk)/DitherPortrait";
 import YardstickBar from "@/components/(desk)/YardstickBar";

@@ -1,6 +1,6 @@
 "use client";
 
-import ButtonBase from "@/components/(buttons)/ButtonBase";
+import ButtonBase from "@engine/components/ButtonBase";
 import { DECISION_LABEL } from "@/lib/project";
 import type { CaseFile } from "@/lib/types";
 

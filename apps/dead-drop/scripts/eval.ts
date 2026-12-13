@@ -7,11 +7,11 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { runAgent } from "@/lib/agentRunner";
-import { MODEL } from "@/lib/claude";
+import { MODEL } from "@engine/lib/claude";
 import { bandMid, deskLeaning, deskScore } from "@/lib/desk";
 import { EVAL_CASES, type EvalCase } from "@/lib/evalCases";
 import { ingestBridge, ingestEmail, ingestText } from "@/lib/ingest";
-import { scanInjection } from "@/lib/injection";
+import { scanInjection } from "@engine/lib/injection";
 import { buildSpec } from "@/lib/roster";
 import type { AgentEvent, AgentId, Intercept, Verdict } from "@/lib/types";
 import { YARDSTICK } from "@/lib/types";

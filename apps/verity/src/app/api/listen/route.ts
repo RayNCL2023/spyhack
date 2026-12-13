@@ -1,4 +1,4 @@
-import { hasElevenLabs, transcribe } from "@/lib/elevenlabs";
+import { hasElevenLabs, transcribe } from "@engine/lib/elevenlabs";
 
 /** Push-to-talk: a short recording in, the words out. */
 export async function POST(request: Request) {

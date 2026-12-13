@@ -1,21 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
-import NcscBrief, { type Problem } from "@/components/(desk)/NcscBrief";
-import CrtScreen from "@/components/(crt)/CrtScreen";
+import ButtonBase from "@engine/components/ButtonBase";
+import NcscBrief, { type Problem } from "@engine/components/NcscBrief";
+import CrtScreen from "@engine/components/CrtScreen";
 import AgentCard, { type AgentState } from "@/components/(desk)/AgentCard";
 import AgentFile from "@/components/(desk)/AgentFile";
 import InjectionFlash from "@/components/(desk)/InjectionFlash";
 import TrackRecord from "@/components/(desk)/TrackRecord";
-import Boot from "@/components/(desk)/Boot";
+import Boot from "@engine/components/Boot";
 import CaseLog from "@/components/(desk)/CaseLog";
 import DecisionBar from "@/components/(desk)/DecisionBar";
 import InterceptPanel from "@/components/(desk)/InterceptPanel";
-import RadioMic from "@/components/(desk)/RadioMic";
+import RadioMic from "@engine/components/RadioMic";
 import Stamp from "@/components/(desk)/Stamp";
 import { AGENTS } from "@/lib/agentsMeta";
-import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick, voiceAvailable, type Line } from "@/lib/audio";
+import { onSpeakerChange, setMuted, sfx, speak, stopVoices, thud, tick, voiceAvailable, type Line } from "@engine/lib/audio";
 import { addressee, parseCommand, type Vocabulary } from "@/lib/commands";
 import type { CrossExamination, Exchange } from "@/lib/crossExamine";
 import { deskLeaning, deskScore } from "@/lib/desk";

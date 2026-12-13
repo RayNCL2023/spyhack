@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { claude, FALLBACK, MODEL } from "./claude";
+import { claude, FALLBACK, MODEL } from "@engine/lib/claude";
 import type { StageEvent } from "./types";
 
 export type StageSpec<T extends z.ZodType> = {

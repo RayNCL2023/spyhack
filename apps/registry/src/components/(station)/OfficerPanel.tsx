@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 import DitherPortrait from "@/components/(station)/DitherPortrait";
-import PillBase from "@/components/PillBase";
+import PillBase from "@engine/components/PillBase";
 import type { Officer } from "@/lib/officers";
 
 export type OfficerState = { status: "idle" | "working" | "done" | "failed"; log: string; error?: string };

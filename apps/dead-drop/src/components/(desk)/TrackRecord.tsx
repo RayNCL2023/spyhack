@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
+import ButtonBase from "@engine/components/ButtonBase";
 import { AGENT_BY_ID } from "@/lib/agentsMeta";
 import type { AgentId } from "@/lib/types";
 

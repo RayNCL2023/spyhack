@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { hasElevenLabs } from "@/lib/elevenlabs";
+import { hasElevenLabs } from "@engine/lib/elevenlabs";
 import {
     ingestBridge,
     ingestEmail,

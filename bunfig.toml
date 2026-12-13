@@ -1,0 +1,3 @@
+[install]
+# One shared node_modules, so React and Next resolve to a single copy across the apps.
+linker = "hoisted"

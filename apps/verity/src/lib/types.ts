@@ -38,11 +38,8 @@ export type Intercept = {
 };
 
 /** Text aimed at AI readers rather than the person: hidden instructions, invisible characters. */
-export type Injection = {
-    hidden: string[];
-    instructions: string[];
-    invisible: number;
-};
+import type { Injection } from "@engine/lib/injection";
+export type { Injection };
 
 export type AgentId = "lantern" | "echo" | "tracer" | "redcell";
 

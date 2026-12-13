@@ -61,14 +61,8 @@ export type Verification = {
     checkedAt: string;
 };
 
-export type Injection = {
-    /** Text hidden from the reader with CSS or markup tricks. */
-    hidden: string[];
-    /** Lines that address an AI system or try to dictate a verdict. */
-    instructions: string[];
-    /** Count of zero-width and bidirectional control characters. */
-    invisible: number;
-};
+import type { Injection } from "@engine/lib/injection";
+export type { Injection };
 
 export type AgentId = "kestrel" | "magpie" | "curator" | "redcell";
 

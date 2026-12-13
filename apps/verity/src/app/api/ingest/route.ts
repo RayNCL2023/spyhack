@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { hasElevenLabs } from "@/lib/elevenlabs";
+import { hasElevenLabs } from "@engine/lib/elevenlabs";
 import {
     ingestBridge,
     ingestEmail,
@@ -8,7 +8,7 @@ import {
     ingestVoice,
     looksLikeRawEmail,
 } from "@/lib/ingest";
-import { scanInjection } from "@/lib/injection";
+import { scanInjection } from "@engine/lib/injection";
 import type { InterceptChannel } from "@/lib/types";
 
 export const maxDuration = 60;

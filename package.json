@@ -1,0 +1,14 @@
+{
+    "name": "spyhack",
+    "private": true,
+    "workspaces": ["apps/*", "packages/*"],
+    "scripts": {
+        "desks": "bun launcher/launch.ts",
+        "desks:prod": "bun launcher/launch.ts --prod",
+        "build": "bun run --filter './apps/*' build",
+        "eval:dead-drop": "bun run --cwd apps/dead-drop eval",
+        "eval:verity": "bun run --cwd apps/verity eval"
+    },
+    "packageManager": "bun@1.4.3",
+    "trustedDependencies": ["sharp", "unrs-resolver"]
+}

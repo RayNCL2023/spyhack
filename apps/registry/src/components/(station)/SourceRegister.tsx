@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
-import ButtonBase from "@/components/(buttons)/ButtonBase";
+import ButtonBase from "@engine/components/ButtonBase";
 import { CREDIBILITY, RELIABILITY, type Source } from "@/lib/types";
 
 const SELECT = "bg-void border-[1px] border-burn px-[.35rem] py-[.25rem] text-[.875rem] focus:border-phosphor outline-none";
